@@ -13,6 +13,7 @@
   .kinds .onair { font-size: 11px; letter-spacing: .1em; margin-left: 8px; opacity: .75; }
   .when { display: flex; gap: 18px 32px; flex-wrap: wrap; margin-bottom: 18px; }
   .when input { width: 190px; }
+  .when .auto:not([hidden]) { display: flex; flex-direction: column; justify-content: center; gap: 4px; margin-left: -14px; } .when .auto input { width: auto; } .when input:disabled { background: transparent; opacity: 1; color: var(--ink); }
   .hint { min-height: 34px; margin-top: 6px; display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--muted); }
   .hint .txt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .hint .txt b { color: var(--ink); font-weight: 600; }
@@ -33,6 +34,7 @@
   <div class="when" id="when">
     <div class="field"><label for="date">Date</label><input id="date" type="date"></div>
     <div class="field"><label for="time" id="timeLbl">Start</label><input id="time" type="time"></div>
+    <div class="field auto" id="autoField"><label><input id="autoTime" type="checkbox"> From the website</label><span class="msg" id="timeMsg" role="status"></span></div>
     <div class="field" id="nightField"><label for="night">Night</label><input id="night" type="number" min="1" max="30"></div>
     <div class="field" id="pickField"><label for="pick">Which</label><select id="pick"></select></div>
   </div>
@@ -43,7 +45,7 @@
     <div class="field"><label for="speakerAr">Speaker <small>(Arabic)</small></label><input id="speakerAr" maxlength="40" dir="rtl"><div class="hint" data-for="speakerAr"></div></div>
   </div>
   <div class="field flyer" id="flyerField"><label for="flyerFile">Flyer <small>in the intro</small></label>
-    <input type="file" id="flyerFile" accept="image/png,image/jpeg,image/webp"><button type="button" class="small" id="flyerOff">Remove</button><span class="msg" id="flyerMsg" role="status"></span>
+    <input type="file" id="flyerFile" accept="image/png,image/jpeg,image/webp,.jfif"><button type="button" class="small" id="flyerOff">Remove</button><span class="msg" id="flyerMsg" role="status"></span>
     <input type="hidden" id="flyer"></div>
   <details class="adv">
     <summary>Thumbnail</summary>
@@ -143,11 +145,26 @@
   $("flyerOff").onclick = () => { setFlyer(""); say("flyerMsg", ""); };
   $("flyer").addEventListener("input", () => { $("flyerOff").hidden = !$("flyer").value; });
 
+  // ---------- Isha time for Taraweeh ----------
+  let ishaOn = false, ishaAsk = 0;
+  const auto = () => ishaOn && !!KINDS[kind].night && $("autoTime").checked;
+  async function isha() {
+    const n = ++ishaAsk;
+    $("time").disabled = auto(); say("timeMsg", "");
+    if (!auto() || !$("date").value) return;
+    let r; try { r = await getJson("/api/isha?date=" + $("date").value); } catch (e) { r = { time: null, error: e.message }; }
+    if (n !== ishaAsk || !auto()) return;
+    if (!r.time) say("timeMsg", r.error, true);
+    if ($("time").value !== (r.time || "")) { $("time").value = r.time || ""; render(); showYt(); }
+  }
+  $("autoTime").addEventListener("change", isha);
+  $("date").addEventListener("change", isha);
+
   // ---------- form ----------
-  const formContent = () => ({ kind, ...Object.fromEntries([...TEXTS, ...WHEN].map((k) => [k, $(k).value.trim()])), showTitle: $("showTitle").checked });
-  const keys = () => [...TEXTS, "showTitle", ...(kind === "jumuah" ? [] : ["date", "time", ...(KINDS[kind].night ? ["night"] : []), ...(KINDS[kind].flyer ? ["flyer"] : [])])];
-  const dirty = () => { const f = formContent(); return !saved || keys().some((k) => String(f[k]) !== String(saved[k] ?? "")); };
-  for (const k of [...TEXTS, ...WHEN, "showTitle"]) $(k).addEventListener("input", () => { if (loading) return; touched.add(k); say("saveMsg", ""); showYt(); });
+  const formContent = () => ({ kind, ...Object.fromEntries([...TEXTS, ...WHEN].map((k) => [k, $(k).value.trim()])), showTitle: $("showTitle").checked, autoTime: auto() });
+  const keys = () => [...TEXTS, "showTitle", ...(kind === "jumuah" ? [] : ["date", "time", ...(KINDS[kind].night ? ["night", "autoTime"] : []), ...(KINDS[kind].flyer ? ["flyer"] : [])])];
+  const dirty = () => { const f = formContent(); return !saved || keys().some((k) => String(f[k]) !== String(saved[k] ?? (k === "autoTime" ? false : ""))); };
+  for (const k of [...TEXTS, ...WHEN, "showTitle", "autoTime"]) $(k).addEventListener("input", () => { if (loading) return; touched.add(k); say("saveMsg", ""); showYt(); });
   for (const k of WHEN) $(k).addEventListener("change", render);
   $("pick").onchange = () => {
     const t = KINDS[kind].titles[$("pick").value];
@@ -164,6 +181,7 @@
     $("when").hidden = kind === "jumuah";
     $("flyerField").hidden = !KINDS[kind].flyer;
     $("timeLbl").textContent = KINDS[kind].start || "Start";
+    $("autoField").hidden = !(ishaOn && KINDS[kind].night);
     $("nightField").hidden = !KINDS[kind].night;
     $("pickField").hidden = !KINDS[kind].titles;
     if (KINDS[kind].titles) $("pick").replaceChildren(new Option("", ""), ...KINDS[kind].titles.map(([nl], i) => new Option(nl, i)));
@@ -177,7 +195,7 @@
     if (n !== loadAsk) return;
     KINDS = s.kinds; onAir = now.kind;
     if (kind !== s.kind) touched.clear();
-    kind = s.kind;
+    kind = s.kind; ishaOn = s.ishaFromWebsite;
     $("jt").textContent = s.times.jumuah || "not found";
     fill(s);
     showKinds();
@@ -188,7 +206,9 @@
     loading = true; // the counters listen to "input" too
     for (const k of [...TEXTS, ...WHEN]) if (!touched.has(k)) { $(k).value = s[k] ?? ""; $(k).dispatchEvent(new Event("input")); }
     if (!touched.has("showTitle")) $("showTitle").checked = s.showTitle;
+    if (!touched.has("autoTime")) $("autoTime").checked = !!s.autoTime;
     loading = false;
+    isha();
   }
 
   $("form").onsubmit = async (e) => {
@@ -202,6 +222,7 @@
       const s = await getJson("/api/content", sent);
       if (kind !== sent.kind) return;
       const now = formContent();
+      if (now.autoTime && sent.autoTime) touched.delete("time"); // filled in by the website
       for (const k of [...touched]) if (String(now[k]) === String(sent[k])) touched.delete(k); // changed while saving: stays
       fill(s);
       onAir = (await getJson("/api/state")).kind;

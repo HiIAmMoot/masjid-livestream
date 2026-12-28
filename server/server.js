@@ -1,6 +1,7 @@
 // Serves the screens, the dashboard and the Looks page, only on this PC.
 //   /api/state     the livestream of now: kind, topic, speaker, time
 //   /api/content   save topic and speaker       /api/suggest   translation suggestion
+//   /api/isha      the Isha time of a day, for Taraweeh
 //   /api/flyer     keep a flyer; /flyer/<name> shows it
 //   /api/looks     colours, texts, images       /api/youtube   put the title on YouTube, only after a click
 //   /api/level     loudness of the microphone   /api/qr        QR code
@@ -13,6 +14,7 @@ const masjid = require("./masjid");
 const youtube = require("./youtube");
 const { createYoutubeTitle } = require("./youtube-title");
 const { createJumuahTime } = require("./jumuah-time");
+const { createIshaTime } = require("./isha-time");
 const { createStudio } = require("../studio");
 const { createStreams, friday, KINDS } = require("./streams");
 const { createFundraiser } = require("./fundraiser");
@@ -22,6 +24,7 @@ const PAGES = path.join(masjid.ROOT, "graphics");
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
   ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".woff2": "font/woff2", ".json": "application/json" };
 const jumuahTime = createJumuahTime(() => masjid.config().jumuah);
+const isha = createIshaTime(() => ({ ...masjid.config().taraweeh, language: masjid.config().language }));
 const titles = () => createYoutubeTitle(masjid.config());
 const fundraiser = createFundraiser({ config: masjid.config, file: process.env.FUNDRAISER_FILE || path.join(masjid.ROOT, ".fundraiser.json") });
 const refuse = (code, message) => Object.assign(new Error(message), { code });
@@ -29,13 +32,31 @@ const refuse = (code, message) => Object.assign(new Error(message), { code });
 // ---------- the livestream of now ----------
 const streams = createStreams({ file: process.env.CONTENT_FILE || path.join(masjid.ROOT, ".content.json"), speaker: () => masjid.config().speakers[0] || ["", ""] });
 async function state(kind) {
-  const j = await jumuahTime(), now = kind || streams.current(j.time), c = streams.content(now);
+  const [j] = await Promise.all([jumuahTime(), refreshTaraweeh()]), now = kind || streams.current(j.time), c = streams.content(now);
+  if (KINDS[now].night && !c.time && isha.ready()) Object.assign(c, { autoTime: true, time: (await isha.ishaTime(c.date)).time }); // nothing saved yet
   return { ...c, kinds: KINDS, time: now === "jumuah" ? j.time : c.time,
     // the jumuah time, for the agent and the dashboard, whatever livestream is on
-    times: { jumuah: j.time }, timesSource: j.source, timesError: j.error, looks: masjid.version(),
+    times: { jumuah: j.time }, ishaFromWebsite: !!isha.ready(), timesSource: j.source, timesError: j.error, looks: masjid.version(),
     links: masjid.config().links,
     // the jumuah next week: the time is today's (a website mostly shows the current week only)
     next: now === "jumuah" ? { date: friday(new Date(Date.now() + 7 * 864e5)), time: j.time } : null };
+}
+// A saved Taraweeh with the time from the website follows the website
+async function refreshTaraweeh() {
+  const c = streams.content("taraweeh");
+  if (!c.autoTime || !isha.ready()) return;
+  const { time } = await isha.ishaTime(c.date);
+  if (time) streams.setTime("taraweeh", time);
+}
+async function save(b) {
+  if (Object.hasOwn(KINDS, b.kind || "") && KINDS[b.kind].night && b.autoTime) {
+    if (!isha.ready()) throw new Error("No website for the Isha time in masjid.json");
+    const before = streams.content(b.kind), { time, error } = await isha.ishaTime(String(b.date));
+    b.time = time || (before.autoTime && before.date === b.date ? before.time : null);
+    if (!b.time) throw new Error(error + ": type the time in");
+  }
+  streams.save(b.kind, b);
+  return state(b.kind);
 }
 const content = async (kind) => streams.content(Object.hasOwn(KINDS, kind || "") ? kind : streams.current((await jumuahTime()).time));
 
@@ -146,7 +167,8 @@ async function handle(req, res) {
     return res.end(svg);
   }
   if (p === "/api/suggest" && post) return own(req, res, JSON_ONLY) && answer(async () => { try { return await suggest(await json(req)); } catch (e) { return { suggestion: null, error: String(e.message || e) }; } });
-  if (p === "/api/content" && post) return own(req, res, JSON_ONLY) && answer(async () => { const b = await json(req); streams.save(b.kind, b); return state(b.kind); });
+  if (p === "/api/content" && post) return own(req, res, JSON_ONLY) && answer(async () => { return save(await json(req)); });
+  if (p === "/api/isha" && !post) return answer(() => { const d = url.searchParams.get("date"); if (!/^\d{4}-\d\d-\d\d$/.test(d || "") || Number.isNaN(+new Date(d + "T12:00:00"))) throw new Error("Pick a date"); return isha.ishaTime(d); });
   if (p === "/api/flyer" && post) return own(req, res, /^image\//i) && answer(async () => streams.saveFlyer(await body(req, 25e6)));
   if (p === "/api/youtube" && !post) return answer(async () => {
     try { const c = await content(url.searchParams.get("kind")); return { broadcasts: await broadcasts(), newTitle: titles().youtubeTitle(c).title, kind: c.kind, date: c.date }; } catch (e) { return { error: String(e.message || e) }; }

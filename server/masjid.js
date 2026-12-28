@@ -42,7 +42,7 @@ function complete(c) {
   if (overlay !== undefined && !/^[\w-]+(\/[\w-]+)*\.html$/.test(overlay)) throw new Error("Fundraiser overlay: a page in masjid/graphics, like my-overlay/index.html");
   return { ...c, name: text(c.name || "", 60, "Name"), nameAr: text(c.nameAr || "", 60, "Arabic name"), language,
     languageName: c.languageName || new Intl.DisplayNames("en", { type: "language" }).of(language),
-    currency: c.currency || "EUR", studio, timing, labels, links, looks: theme.check(c.looks), speakers: c.speakers || [], fundraiser: c.fundraiser || {}, jumuah: c.jumuah || {}, youtube: c.youtube || {}, listener: c.listener || {} };
+    currency: c.currency || "EUR", studio, timing, labels, links, looks: theme.check(c.looks), speakers: c.speakers || [], fundraiser: c.fundraiser || {}, jumuah: c.jumuah || {}, taraweeh: c.taraweeh || {}, youtube: c.youtube || {}, listener: c.listener || {} };
 }
 
 let last = { stamp: "", value: null };

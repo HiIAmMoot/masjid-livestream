@@ -26,7 +26,7 @@ Start with Windows: `powershell -ExecutionPolicy Bypass -File agent\install-auto
 
 ## Pages
 
-- **Livestream**: which one, topic, speaker, date and time, previews, YouTube title. For a lecture also the flyer, which then fills the intro.
+- **Livestream**: which one, topic, speaker, date and time, previews, YouTube title. For a lecture or fundraiser also the flyer, which then fills the intro.
 - **Fundraiser**: goal, amount raised, milestones, actions, donate link and IBAN.
 - **Looks**: colours, fonts, corners, pattern, logo, photo, texts and links. Shown at once, on the screens after Save.
 - **Screens**: every screen of every livestream on one page, with sample texts.
@@ -74,6 +74,11 @@ The jumuah time can also come from your website:
 
 - `{ "source": "page", "url": "https://…", "after": "text just before the time", "until": "text after it" }`
 - `{ "source": "json", "url": "https://…", "field": "today.jumuah" }`
+
+Taraweeh counts down to the adhan of Isha. You type that time in, or it comes from your website, per day:
+
+- `"taraweeh": { "source": "table", "url": "https://…", "column": "Isha" }`: a page with a table, one row per day; `column` is the heading of the Isha column
+- `"taraweeh": { "source": "json", "url": "https://…", "field": "days.{date}.isha" }`: `{date}` becomes `2027-02-10`
 
 `language` has standard texts for `en` and `nl`. For another language, fill in the texts on the Looks page once.
 

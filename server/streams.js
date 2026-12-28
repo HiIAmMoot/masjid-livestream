@@ -7,7 +7,7 @@ const crypto = require("crypto");
 const KINDS = {
   jumuah: { name: "Jumuah" },
   lecture: { name: "Lecture", flyer: true, countdown: false },
-  fundraiser: { name: "Fundraiser" },
+  fundraiser: { name: "Fundraiser", flyer: true },
   taraweeh: { name: "Taraweeh", night: true, start: "Isha adhan" },
   eid: { name: "Eid prayer", titles: [["Eid al-Fitr", "عيد الفطر"], ["Eid al-Adha", "عيد الأضحى"]] },
 };
@@ -40,6 +40,7 @@ function check(kind, c) {
     Object.assign(out, { date: c.date, time: c.time });
   }
   if (KINDS[kind].night) {
+    out.autoTime = c.autoTime === true; // the time comes from the website
     out.night = c.night ? Number(c.night) : null;
     if (out.night !== null && !(Number.isInteger(out.night) && out.night >= 1 && out.night <= 30)) throw new Error("Night: 1 to 30");
   }
@@ -93,6 +94,12 @@ function createStreams({ file, speaker, now = () => new Date() }) {
     return { kind, date: kind === "jumuah" ? friday(now()) : day(now()), time: null, titleNl: "", titleAr: "", speakerNl: nl, speakerAr: ar, showTitle: true, ...(KINDS[kind].night && { night: null }), ...(KINDS[kind].flyer && { flyer: "" }) };
   }
 
+  // The website changed a time: taken over, but never once the livestream has begun
+  function setTime(kind, time) {
+    const c = store.saved[kind];
+    if (c && c.autoTime && c.time !== time && +now() < +new Date(`${c.date}T${c.time}:00`)) write({ saved: { ...store.saved, [kind]: { ...check(kind, { ...c, time }), date: c.date } } });
+  }
+
   // Which one is on: the latest that began (from 3 hours before its start), else the first to come.
   // From an hour before the jumuah until two and a half hours after it: always the jumuah.
   function current(jumuahTime) {
@@ -108,7 +115,7 @@ function createStreams({ file, speaker, now = () => new Date() }) {
   }
 
   return {
-    content, current, saveFlyer, flyer,
+    content, current, setTime, saveFlyer, flyer,
     save(kind, c) { const v = check(kind, c); write({ saved: { ...store.saved, [kind]: { ...v, date: v.date || friday(now()) } } }); tidy(); return content(kind); },
   };
 }
