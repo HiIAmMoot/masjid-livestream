@@ -29,6 +29,7 @@ Start with Windows: `powershell -ExecutionPolicy Bypass -File agent\install-auto
 - **Livestream**: which one, topic, speaker, date and time, previews, YouTube title.
 - **Fundraiser**: goal, amount raised, milestones, actions, donate link and IBAN.
 - **Looks**: colours, fonts, corners, pattern, logo, photo, texts and links. Shown at once, on the screens after Save.
+- **Screens**: every screen of every livestream on one page, with sample texts.
 - **Control**: the buttons during the livestream: intro, picture, title bar, donations, outro, mic, stream, panic. The outro stops the stream after a minute.
 
 ## The studio
@@ -118,6 +119,10 @@ Getting an update of this package: `git pull --no-rebase upstream main`, then `n
 
 Keys, passwords and studio presets are in no repository: `keys/` stays on the PC. A check looks for them before every push.
 Names that may not be in the public package go in `keys/private-names.txt`.
+
+## Working on the code
+
+[AGENTS.md](AGENTS.md) has the rules and the pitfalls, for people and for AI agents.
 
 ## Tests
 

@@ -1,4 +1,4 @@
-// What the pages for the operator share (livestream, fundraiser, looks). Needs /masjid.js.
+// What the pages for the operator share (livestream, fundraiser, looks, screens). Needs /masjid.js.
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 if ($("name")) $("name").textContent = MASJID.name;
@@ -50,7 +50,7 @@ function previews(grid, list) {
     let f = grid.children[i];
     if (!f || f.dataset.cls !== cls) {
       const g = document.createElement("figure"); g.dataset.cls = cls;
-      g.innerHTML = `<figcaption><span></span><a target="_blank">open</a></figcaption><div class="box ${cls}">${cls === "over" ? '<img class="photo" src="/assets/thumbnail" alt="">' : ""}<iframe></iframe></div>`;
+      g.innerHTML = `<figcaption><span></span><a target="_blank">open</a></figcaption><div class="box ${cls}">${cls === "over" ? '<img class="photo" src="/assets/thumbnail" alt="">' : ""}<iframe loading="lazy"></iframe></div>`;
       if (f) f.replaceWith(g); else grid.append(g);
       f = g;
     }

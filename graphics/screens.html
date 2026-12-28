@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>All screens</title>
+<link rel="stylesheet" href="/theme.css">
+<link rel="stylesheet" href="shared.css">
+<link rel="stylesheet" href="dashboard.css">
+<style>
+  section { margin-bottom: 44px; scroll-margin-top: 20px; }
+  h2 { font-size: 24px; margin-bottom: 16px; }
+  .jump { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 30px; }
+  .jump a { padding: 8px 16px; border-radius: 99px; border: 1.5px solid #cfc8b6; background: #fff; color: var(--ink); font-weight: 600; text-decoration: none; }
+</style>
+</head>
+<body>
+<nav class="top"><b id="name"></b><a href="/">Livestream</a><a href="fundraiser-edit.html">Fundraiser</a><a href="looks.html">Looks</a><a href="screens.html" aria-current="page">Screens</a><a id="control" target="_blank">Control</a></nav>
+<div class="jump" id="jump"></div>
+<div id="all"></div>
+
+<script src="/masjid.js"></script>
+<script src="dashboard.js"></script>
+<script>
+  // Every screen of every kind of livestream, with sample texts. Nothing here changes the livestream.
+  const SAMPLE = {
+    jumuah: [["Patience", "Geduld"], "الصبر", "13:00"], taraweeh: [["", ""], "", "21:30"], lecture: [["Good character", "Goed gedrag"], "حسن الخلق", "19:30"],
+    fundraiser: [["Together for our masjid", "Samen voor onze moskee"], "معا لمسجدنا", "20:00"], eid: [["", ""], "", "08:30"],
+  };
+  const pad = (n) => String(n).padStart(2, "0"), d = new Date();
+  function day(kind) { const x = new Date(d); if (kind === "jumuah") x.setDate(x.getDate() + (5 - x.getDay() + 7) % 7); return `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`; }
+  function screens(kind, night) {
+    const [titles, ar, time] = SAMPLE[kind] || [["", ""], "", "20:00"], date = day(kind), [h, m] = time.split(":").map(Number), before = h * 60 + m - 4;
+    const [own, arabic] = MASJID.speaker || ["", ""];
+    const q = new URLSearchParams({ kind, date, time, titleNl: titles[MASJID.language === "nl" ? 1 : 0], titleAr: ar, speakerNl: own, speakerAr: arabic, showTitle: "1" });
+    if (night) q.set("night", "12");
+    const at = (minutes) => `&now=${date}T${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}:20`;
+    return [["Intro", `intro.html?${q}${at(before)}`, ""], ["Intro at the start time", `intro.html?${q}${at(before + 5)}`, ""], ["No camera", `no-camera.html?mic=demo&${q}`, ""],
+      ["Title bar", `title-bar.html?${q}`, "over"], ...(kind === "fundraiser" ? [["Donations", "fundraiser.html?demo", "over"]] : []),
+      ["Outro", `outro.html?${q}`, ""], ["Thumbnail", `thumbnail.html?${q}`, "thumb"]];
+  }
+  function add(id, name, list) {
+    const s = document.createElement("section"), h = document.createElement("h2"), g = document.createElement("div"), a = document.createElement("a");
+    s.id = id; h.textContent = a.textContent = name; a.href = "#" + id; g.className = "grid";
+    s.append(h, g); $("all").append(s); $("jump").append(a);
+    previews(g, list);
+  }
+  getJson("/api/state").then(({ kinds }) => {
+    for (const [k, { name, night }] of Object.entries(kinds)) add(k, name, screens(k, night));
+    add("operator", "For the operator", [["Livestream", "/", ""], ["Fundraiser", "fundraiser-edit.html", ""], ["Looks", "looks.html", ""], ["Control", `http://127.0.0.1:${MASJID.controlPort}/`, ""]]);
+  }).catch((e) => { $("all").textContent = e.message; });
+</script>
+</body>
+</html>
