@@ -26,7 +26,7 @@ Start with Windows: `powershell -ExecutionPolicy Bypass -File agent\install-auto
 
 ## Pages
 
-- **Livestream**: which one, topic, speaker, date and time, previews, YouTube title.
+- **Livestream**: which one, topic, speaker, date and time, previews, YouTube title. For a lecture also the flyer, which then fills the intro.
 - **Fundraiser**: goal, amount raised, milestones, actions, donate link and IBAN.
 - **Looks**: colours, fonts, corners, pattern, logo, photo, texts and links. Shown at once, on the screens after Save.
 - **Screens**: every screen of every livestream on one page, with sample texts.

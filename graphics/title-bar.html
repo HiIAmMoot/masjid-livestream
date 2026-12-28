@@ -14,7 +14,7 @@
   .mark::after { /* gold edge */
     content: ""; position: absolute; right: 0; top: 0; bottom: 0; width: 3px; background: var(--accent-strong); }
 
-  .body { position: relative; background: var(--main); color: var(--paper); border-radius: 0 calc(22px * var(--corners)) calc(22px * var(--corners)) 0; padding: 30px 44px 22px 40px;
+  .body { position: relative; background: var(--main); color: var(--paper); border-radius: 0 calc(22px * var(--corners)) calc(22px * var(--corners)) 0; padding: 30px 44px 22px 40px; min-height: 134px; display: flex; align-items: center;
           background-image: linear-gradient(90deg, rgba(var(--main-rgb),1) 60%, rgba(var(--main-rgb),.92)), var(--pattern); background-size: auto, var(--pattern-small); }
 
   /* Title and speaker in one grid: own language anchored left, Arabic anchored right, one divider for both rows */
@@ -82,7 +82,7 @@
 <script src="state.js"></script>
 <script>
   /*
-   * Shown when there is a title and state.lowerThird is not false.
+   * Shown when state.lowerThird is not false. Without a topic the speaker takes its place; without both there is no bar.
    * The animation plays when the page loads: in OBS every time (shut down when not visible), in vMix the overlay brings its own transition.
    * ?replay=<seconds> plays in → out in a loop (for checking the animation).
    */
@@ -117,8 +117,9 @@
 
   // (state.js renders again once the fonts are in, so the layout is measured with the right font)
   LIVE.onState((s) => {
+    if (!LIVE.fmt.hasTitle(s)) s = { ...s, titleNl: s.speakerNl, titleAr: s.speakerAr, speakerNl: "", speakerAr: "" };
     layout(s);
-    const show = LIVE.fmt.hasTitle(s) && s.lowerThird !== false;
+    const show = !!(s.titleNl || s.titleAr) && s.lowerThird !== false;
     // On first load wait a moment, so the studio has the page on screen before the animation starts
     setTimeout(() => $("lt").classList.toggle("in", show), first ? 400 : 0);
     first = false;

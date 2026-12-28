@@ -18,6 +18,7 @@
   .hint .txt b { color: var(--ink); font-weight: 600; }
   .hint .txt b[dir="rtl"] { font-family: var(--ar); font-size: 16px; }
   .hint button { font: inherit; font-size: 13px; font-weight: 700; border-radius: 8px; padding: 6px 12px; cursor: pointer; border: 1.5px solid var(--action); background: #fff; color: var(--action); }
+  .flyer { margin: 4px 0 18px; } .flyer label { flex-basis: 100%; } .flyer:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; } .field.flyer input[type="file"] { width: 420px; }
   .panel dl { display: grid; grid-template-columns: max-content 1fr; gap: 8px 18px; margin-bottom: 14px; }
   .panel dt { font-weight: 600; color: var(--muted); }
   .panel dd { min-width: 0; overflow-wrap: anywhere; }
@@ -31,7 +32,7 @@
   <div class="kinds" id="kinds"></div>
   <div class="when" id="when">
     <div class="field"><label for="date">Date</label><input id="date" type="date"></div>
-    <div class="field"><label for="time">Start</label><input id="time" type="time"></div>
+    <div class="field"><label for="time" id="timeLbl">Start</label><input id="time" type="time"></div>
     <div class="field" id="nightField"><label for="night">Night</label><input id="night" type="number" min="1" max="30"></div>
     <div class="field" id="pickField"><label for="pick">Which</label><select id="pick"></select></div>
   </div>
@@ -41,6 +42,9 @@
     <div class="field"><label for="speakerNl">Speaker <small class="own"></small></label><input id="speakerNl" maxlength="40"><div class="hint" data-for="speakerNl"></div></div>
     <div class="field"><label for="speakerAr">Speaker <small>(Arabic)</small></label><input id="speakerAr" maxlength="40" dir="rtl"><div class="hint" data-for="speakerAr"></div></div>
   </div>
+  <div class="field flyer" id="flyerField"><label for="flyerFile">Flyer <small>in the intro</small></label>
+    <input type="file" id="flyerFile" accept="image/png,image/jpeg,image/webp"><button type="button" class="small" id="flyerOff">Remove</button><span class="msg" id="flyerMsg" role="status"></span>
+    <input type="hidden" id="flyer"></div>
   <details class="adv">
     <summary>Thumbnail</summary>
     <div class="choices">
@@ -74,7 +78,7 @@
 <script src="/masjid.js"></script>
 <script src="dashboard.js"></script>
 <script>
-  const TEXTS = ["titleNl", "titleAr", "speakerNl", "speakerAr"], WHEN = ["date", "time", "night"];
+  const TEXTS = ["titleNl", "titleAr", "speakerNl", "speakerAr"], WHEN = ["date", "time", "night", "flyer"];
   for (const el of document.querySelectorAll(".own")) el.textContent = `(${MASJID.languageName})`;
 
   // ---------- translation suggestions ----------
@@ -117,14 +121,31 @@
     for (const k of TEXTS) q.set(k, f[k]);
     q.set("showTitle", f.showTitle ? "1" : "0");
     if (kind !== "jumuah") for (const k of WHEN) if (f[k]) q.set(k, f[k]);
+    if (KINDS[kind].flyer) q.set("flyer", f.flyer); // also when it is empty: taken away, not saved yet
     if (thumbUrl && thumbMode() === "base") q.set("thumbBase", thumbUrl);
     if (thumbUrl && thumbMode() === "custom") q.set("thumbCustom", thumbUrl);
     previews($("grid"), pages().map(([name, url, cls]) => [name, url + (url.includes("?") ? "&" : "?") + q, cls]));
   }
 
+  // ---------- flyer ----------
+  // Kept at once, on the screen only after Update
+  function setFlyer(name) { $("flyer").value = name; for (const e of ["input", "change"]) $("flyer").dispatchEvent(new Event(e)); }
+  $("flyerFile").onchange = async () => {
+    const f = $("flyerFile").files[0]; if (!f) return;
+    say("flyerMsg", "Loading…");
+    try {
+      const r = await fetch("/api/flyer", { method: "POST", headers: { "content-type": f.type || "image/x" }, body: f }), j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || "Server error " + r.status);
+      setFlyer(j.flyer); say("flyerMsg", "");
+    } catch (e) { say("flyerMsg", e.message, true); }
+    $("flyerFile").value = "";
+  };
+  $("flyerOff").onclick = () => { setFlyer(""); say("flyerMsg", ""); };
+  $("flyer").addEventListener("input", () => { $("flyerOff").hidden = !$("flyer").value; });
+
   // ---------- form ----------
   const formContent = () => ({ kind, ...Object.fromEntries([...TEXTS, ...WHEN].map((k) => [k, $(k).value.trim()])), showTitle: $("showTitle").checked });
-  const keys = () => [...TEXTS, "showTitle", ...(kind === "jumuah" ? [] : ["date", "time", ...(KINDS[kind].night ? ["night"] : [])])];
+  const keys = () => [...TEXTS, "showTitle", ...(kind === "jumuah" ? [] : ["date", "time", ...(KINDS[kind].night ? ["night"] : []), ...(KINDS[kind].flyer ? ["flyer"] : [])])];
   const dirty = () => { const f = formContent(); return !saved || keys().some((k) => String(f[k]) !== String(saved[k] ?? "")); };
   for (const k of [...TEXTS, ...WHEN, "showTitle"]) $(k).addEventListener("input", () => { if (loading) return; touched.add(k); say("saveMsg", ""); showYt(); });
   for (const k of WHEN) $(k).addEventListener("change", render);
@@ -141,6 +162,8 @@
       return b;
     }));
     $("when").hidden = kind === "jumuah";
+    $("flyerField").hidden = !KINDS[kind].flyer;
+    $("timeLbl").textContent = KINDS[kind].start || "Start";
     $("nightField").hidden = !KINDS[kind].night;
     $("pickField").hidden = !KINDS[kind].titles;
     if (KINDS[kind].titles) $("pick").replaceChildren(new Option("", ""), ...KINDS[kind].titles.map(([nl], i) => new Option(nl, i)));

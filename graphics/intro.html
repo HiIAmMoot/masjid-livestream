@@ -53,6 +53,16 @@
   .count b { display: block; margin-top: 12px; font-size: 128px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -.02em; white-space: nowrap; }
   .count b.days { font-size: 92px; padding: 10px 0 8px; }
   .count b.word { font-family: var(--ar-display); font-size: 96px; line-height: 1.25; color: var(--accent); font-weight: 400; }
+
+  /* with a flyer: the flyer on the right, always whole. It already says what, who and when, so on the left only the logo and LIVE */
+  .flyer { display: none; }
+  .with-flyer .wrap { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 1080px; gap: 72px; padding: 0 56px 0 72px; }
+  .with-flyer .flyer { display: block; align-self: center; max-width: 1080px; max-height: 968px; border-radius: calc(24px * var(--corners)); box-shadow: 0 40px 80px -30px rgba(0,0,0,.7); }
+  .with-flyer .left { justify-content: center; }
+  .with-flyer .title-nl, .with-flyer .title-ar, .with-flyer .speaker, .with-flyer .card { display: none; }
+  .with-flyer .logo { height: 260px; max-width: 100%; }
+  .with-flyer .row { margin-top: 64px; }
+  .with-flyer .soon { margin-top: 56px; }
 </style>
 </head>
 <body>
@@ -79,11 +89,12 @@
     <div class="timed"><span class="duo adhan-lbl" data-label="*Time"><span class="nl"></span><i class="bar"></i><span class="ar" lang="ar"></span></span></div>
     <div class="time timed" id="time"></div>
 
-    <div class="count timed">
+    <div class="count timed" id="countBox">
       <span class="duo lbl" id="countLbl"><span class="nl"></span><i class="bar"></i><span class="ar" lang="ar"></span></span>
       <b id="count"></b>
     </div>
   </aside>
+  <img class="flyer" id="flyer" alt="">
 </div>
 
 <script src="/masjid.js"></script>
@@ -92,8 +103,22 @@
   let state;
   const $ = (id) => document.getElementById(id);
 
+  // Only shown once it has loaded, so there is never a gap; when it cannot be loaded the normal intro stays
+  let wanted = "";
+  function flyer(name) {
+    const src = !name ? "" : name === "sample" ? "assets/sample-flyer.svg" : "/flyer/" + encodeURIComponent(name);
+    if (src === wanted) return;
+    wanted = src;
+    if (!src) return document.body.classList.remove("with-flyer");
+    const img = new Image();
+    img.onload = () => { if (wanted === src) { $("flyer").src = src; document.body.classList.add("with-flyer"); } };
+    img.onerror = () => { if (wanted === src) wanted = null; }; // asked again at the next state
+    img.src = src;
+  }
+
   LIVE.onState((s) => {
     state = s;
+    flyer(s.flyer);
     const f = LIVE.fmt, has = f.hasTitle(s);
     $("titleNl").textContent = has ? (s.titleNl || "") : f.dateShort(s.date);
     $("titleAr").textContent = has ? (s.titleAr || "") : "";
@@ -105,6 +130,8 @@
     $("time").textContent = s.time || "–:––";
     // a livestream without a start time shows only the date; the jumuah always has one, so there a missing time is visible
     for (const el of document.querySelectorAll(".timed")) el.classList.toggle("hidden", !s.time && s.kind !== "jumuah");
+    // a lecture often starts after a prayer, so it has no countdown
+    if (s.kind === "lecture") $("countBox").classList.add("hidden");
     // Text size by length (max 70 / 60 characters): never more than 3 / 2 lines
     LIVE.scale($("titleNl"), [[18, 96], [30, 80], [45, 68], [70, 56]], 40);
     LIVE.scale($("titleAr"), [[18, 84], [32, 72], [60, 58]], 40);

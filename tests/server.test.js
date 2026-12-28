@@ -57,6 +57,23 @@ test("refuses what cannot be right", (t) => {
     assert.throws(() => s.save(kind, c), why);
 });
 
+test("flyer: only pictures, belongs to its lecture, old ones are cleaned up", (t) => {
+  const { s, at, again } = setup(t, "2027-01-04T09:00:00"), L = { ...TEXT, date: "2027-01-05", time: "19:30" };
+  const png = Buffer.concat([Buffer.from("89504e470d0a1a0a", "hex"), Buffer.alloc(20)]), jpg = Buffer.concat([Buffer.from("ffd8ffe0", "hex"), Buffer.alloc(20)]);
+  for (const bad of ["", "<svg onload='x'></svg>          ", "%PDF-1.7 not a picture"]) assert.throws(() => s.saveFlyer(Buffer.from(bad)), /only/);
+  const { flyer } = s.saveFlyer(png), other = s.saveFlyer(jpg).flyer;
+  assert.match(flyer, /\.png$/);
+  s.save("lecture", { ...L, flyer });
+  assert.equal(again().content("lecture").flyer, flyer, "survives a restart");
+  for (const f of ["../c.json", "..%2fc.json", flyer + "/..", "x.png"]) { assert.equal(s.flyer(f), null); assert.throws(() => s.save("lecture", { ...L, flyer: f }), /flyer/); }
+  assert.equal(s.save("jumuah", { ...TEXT, flyer }).flyer, undefined, "not for a jumuah");
+  assert.ok(s.flyer(other), "just picked: stays");
+  for (const f of [flyer, other]) fs.utimesSync(s.flyer(f), new Date(0), new Date(0));
+  s.save("lecture", { ...L, flyer });
+  assert.ok(s.flyer(flyer) && !s.flyer(other), "only the used one is left");
+  at("2027-01-06T07:00:00"); assert.equal(s.content("lecture").flyer, "", "gone after the lecture");
+});
+
 test("jumuah time from a page, from JSON, never another prayer", () => {
   const page = '<p>Fajr <b>06:30</b></p><section id="j"><h2>Jumuah</h2><b> 12:45 uur </b></section><b>13:05</b>';
   assert.equal(find({ source: "page", after: 'id="j"', until: "</section>" }, page), "12:45");

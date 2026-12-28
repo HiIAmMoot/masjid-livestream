@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350" font-family="Segoe UI, Helvetica, Arial, sans-serif" text-anchor="middle">
+  <rect width="1080" height="1350" fill="#f4efe4"/>
+  <rect x="40" y="40" width="1000" height="1270" fill="none" stroke="#b8934a" stroke-width="4"/>
+  <path d="M540 170l52 108 118 14-87 82 22 118-105-58-105 58 22-118-87-82 118-14z" fill="#b8934a"/>
+  <text x="540" y="690" font-size="120" font-weight="700" fill="#24423a">Flyer</text>
+  <text x="540" y="790" font-size="48" fill="#24423a">1080 × 1350</text>
+  <rect x="190" y="1040" width="700" height="120" rx="60" fill="#24423a"/>
+  <text x="540" y="1117" font-size="48" font-weight="600" fill="#f4efe4">19:30</text>
+</svg>

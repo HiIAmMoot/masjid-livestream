@@ -1,6 +1,7 @@
 // Serves the screens, the dashboard and the Looks page, only on this PC.
 //   /api/state     the livestream of now: kind, topic, speaker, time
 //   /api/content   save topic and speaker       /api/suggest   translation suggestion
+//   /api/flyer     keep a flyer; /flyer/<name> shows it
 //   /api/looks     colours, texts, images       /api/youtube   put the title on YouTube, only after a click
 //   /api/level     loudness of the microphone   /api/qr        QR code
 // Run: node server/server.js [port]
@@ -146,6 +147,7 @@ async function handle(req, res) {
   }
   if (p === "/api/suggest" && post) return own(req, res, JSON_ONLY) && answer(async () => { try { return await suggest(await json(req)); } catch (e) { return { suggestion: null, error: String(e.message || e) }; } });
   if (p === "/api/content" && post) return own(req, res, JSON_ONLY) && answer(async () => { const b = await json(req); streams.save(b.kind, b); return state(b.kind); });
+  if (p === "/api/flyer" && post) return own(req, res, /^image\//i) && answer(async () => streams.saveFlyer(await body(req, 25e6)));
   if (p === "/api/youtube" && !post) return answer(async () => {
     try { const c = await content(url.searchParams.get("kind")); return { broadcasts: await broadcasts(), newTitle: titles().youtubeTitle(c).title, kind: c.kind, date: c.date }; } catch (e) { return { error: String(e.message || e) }; }
   });
@@ -162,6 +164,8 @@ async function handle(req, res) {
   if (p === "/masjid.js") return send(TYPES[".js"], `window.MASJID = ${JSON.stringify(masjid.forPages()).replace(/</g, "\\u003c")};\n`);
   const img = /^\/assets\/([a-z]+)$/.exec(p);
   if (img) { const i = masjid.image(img[1]); if (!i) { res.writeHead(404); return res.end("not found"); } return send(i.type, fs.readFileSync(i.file)); }
+
+  if (p.startsWith("/flyer/")) { const f = streams.flyer(p.slice(7)); if (!f) { res.writeHead(404); return res.end("not found"); } return send(TYPES[path.extname(f)], fs.readFileSync(f), "max-age=86400"); }
 
   // Own donation overlay: its files are served as they are
   const { overlay } = masjid.config().fundraiser;

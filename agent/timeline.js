@@ -1,4 +1,4 @@
-// A livestream as a list of timed steps around its start time T (jumuah: the adhan).
+// A livestream as a list of timed steps around its start time T (jumuah: the adhan; Taraweeh: the adhan of Isha).
 // Pure functions only, so the timing can be tested without a studio.
 //
 // A step runs once, as soon as its time has come and as long as it is still useful ("until").

@@ -1,16 +1,19 @@
 // The kinds of livestream, and what is saved for each: topic, speaker, date and start time.
 // Several can be prepared; date and time decide which one is on (see current).
 const fs = require("fs");
+const path = require("path");
+const crypto = require("crypto");
 
 const KINDS = {
   jumuah: { name: "Jumuah" },
-  lecture: { name: "Lecture" },
+  lecture: { name: "Lecture", flyer: true, countdown: false },
   fundraiser: { name: "Fundraiser" },
-  taraweeh: { name: "Taraweeh", night: true },
+  taraweeh: { name: "Taraweeh", night: true, start: "Isha adhan" },
   eid: { name: "Eid prayer", titles: [["Eid al-Fitr", "عيد الفطر"], ["Eid al-Adha", "عيد الأضحى"]] },
 };
 const MAX = { titleNl: 70, titleAr: 60, speakerNl: 40, speakerAr: 40 }; // same as LIVE.MAX in state.js
 const HOUR = 3600e3;
+const FLYER = /^[0-9a-f]{16}\.(png|jpg|webp)$/;
 
 const day = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 function friday(from = new Date()) {
@@ -40,6 +43,10 @@ function check(kind, c) {
     out.night = c.night ? Number(c.night) : null;
     if (out.night !== null && !(Number.isInteger(out.night) && out.night >= 1 && out.night <= 30)) throw new Error("Night: 1 to 30");
   }
+  if (KINDS[kind].flyer) {
+    out.flyer = c.flyer || "";
+    if (out.flyer && !FLYER.test(out.flyer)) throw new Error("Unknown flyer");
+  }
   return out;
 }
 
@@ -59,13 +66,31 @@ function createStreams({ file, speaker, now = () => new Date() }) {
     store = next;
   }
 
+  // ---- flyers: shown in the intro, kept next to the saved livestreams, gone with the livestream they belong to ----
+  const flyers = path.join(path.dirname(file), ".flyers");
+  function saveFlyer(data) {
+    const ext = data.length < 12 ? null : data.readUInt32BE(0) === 0x89504e47 ? "png" : data.readUInt16BE(0) === 0xffd8 ? "jpg"
+      : data.toString("latin1", 0, 4) === "RIFF" && data.toString("latin1", 8, 12) === "WEBP" ? "webp" : null;
+    if (!ext) throw new Error("PNG, JPG or WebP only");
+    const name = crypto.createHash("sha1").update(data).digest("hex").slice(0, 16) + "." + ext;
+    fs.mkdirSync(flyers, { recursive: true });
+    fs.writeFileSync(path.join(flyers, name + ".tmp"), data);
+    fs.renameSync(path.join(flyers, name + ".tmp"), path.join(flyers, name));
+    return { flyer: name };
+  }
+  const flyer = (name) => (FLYER.test(name) && fs.existsSync(path.join(flyers, name)) ? path.join(flyers, name) : null);
+  function tidy() { // not one that was just picked and not saved yet
+    const used = new Set(Object.values(store.saved).map((c) => c.flyer));
+    try { for (const f of fs.readdirSync(flyers)) if (!used.has(f) && Date.now() - fs.statSync(path.join(flyers, f)).mtimeMs > 24 * HOUR) fs.rmSync(path.join(flyers, f)); } catch { /* none yet */ }
+  }
+
   // Belongs to one date: after that the topic is empty again, so an old title never goes on air.
   // A livestream that goes on past midnight keeps its title until 6:00.
   function content(kind) {
     const c = store.saved[kind], today = day(new Date(+now() - (kind === "jumuah" ? 0 : 6 * HOUR)));
     if (c && (kind === "jumuah" ? c.date === friday(now()) : c.date >= today)) return { kind, time: null, ...c };
     const [nl, ar] = kind === "fundraiser" ? ["", ""] : speaker();
-    return { kind, date: kind === "jumuah" ? friday(now()) : day(now()), time: null, titleNl: "", titleAr: "", speakerNl: nl, speakerAr: ar, showTitle: true, ...(KINDS[kind].night && { night: null }) };
+    return { kind, date: kind === "jumuah" ? friday(now()) : day(now()), time: null, titleNl: "", titleAr: "", speakerNl: nl, speakerAr: ar, showTitle: true, ...(KINDS[kind].night && { night: null }), ...(KINDS[kind].flyer && { flyer: "" }) };
   }
 
   // Which one is on: the latest that began (from 3 hours before its start), else the first to come.
@@ -83,8 +108,8 @@ function createStreams({ file, speaker, now = () => new Date() }) {
   }
 
   return {
-    content, current,
-    save(kind, c) { const v = check(kind, c); write({ saved: { ...store.saved, [kind]: { ...v, date: v.date || friday(now()) } } }); return content(kind); },
+    content, current, saveFlyer, flyer,
+    save(kind, c) { const v = check(kind, c); write({ saved: { ...store.saved, [kind]: { ...v, date: v.date || friday(now()) } } }); tidy(); return content(kind); },
   };
 }
 

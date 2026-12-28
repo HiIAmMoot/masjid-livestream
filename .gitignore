@@ -8,6 +8,7 @@
 
 # What the system keeps on this PC
 /.content.json*
+/.flyers/
 /.fundraiser.json*
 /.cache/
 /agent/.state.json*

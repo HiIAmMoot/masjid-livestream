@@ -1,7 +1,7 @@
 // Operates the studio (vMix or OBS) during a livestream.
 //   Buttons on the control page always act, for every kind of livestream.
 //   Jumuah and Taraweeh can also run by themselves, each only when its "Automatic" is on (off by default):
-//     T − 10 min  check the studio            T = the start time (jumuah: the adhan)
+//     T − 10 min  check the studio            T = the start time (the adhan; Taraweeh: of Isha)
 //     T − 5  min  intro on, mic off, stream on; at the jumuah the Quran plays
 //     T           mic on, Quran fades out
 //     T + 10 s    picture
