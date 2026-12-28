@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Intro</title>
+<link rel="stylesheet" href="/theme.css" id="theme">
+<link rel="stylesheet" href="shared.css">
+<style>
+  body {
+    background:
+      radial-gradient(1200px 800px at 78% 40%, rgba(var(--main-light-rgb),.55), transparent 70%),
+      linear-gradient(160deg, var(--main) 0%, var(--main-dark) 70%);
+    color: var(--paper);
+    position: relative;
+  }
+  body::before { /* pattern, fading out towards the left */
+    content: ""; position: absolute; inset: 0;
+    background: var(--pattern) 0 0 / var(--pattern-size);
+    opacity: .07;
+    -webkit-mask-image: linear-gradient(90deg, transparent 20%, #000 75%);
+  }
+  .wrap { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 640px; gap: 96px; padding: 96px 140px 92px; }
+
+  /* left column: everything centred between the left edge and the card */
+  .left { display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 0; }
+  .logo { height: 200px; max-width: 760px; object-fit: contain; } /* same as outro */
+
+  .row { margin-top: 40px; display: flex; align-items: center; gap: 30px; }
+  .live { display: inline-flex; align-items: center; gap: 14px;
+          border: 1.5px solid rgba(var(--accent-rgb),.5); border-radius: 999px; padding: 10px 24px 10px 20px;
+          font-weight: 700; letter-spacing: .2em; font-size: 20px; color: var(--accent); }
+  .live i { width: 13px; height: 13px; border-radius: 50%; background: #e0574a; animation: pulse 2s infinite; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(224,87,74,.55); } 70% { box-shadow: 0 0 0 16px rgba(224,87,74,0); } 100% { box-shadow: 0 0 0 0 rgba(224,87,74,0); } }
+  .kicker { font-size: 26px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; }
+
+  .title-nl { margin-top: 30px; font-size: 96px; line-height: 1.05; font-weight: 700; letter-spacing: -.02em; max-height: 200px; overflow: hidden; width: 100%; color: var(--nl-color); }
+  .title-ar { margin-top: 14px; font-family: var(--ar-display); font-size: 84px; line-height: 1.4; color: var(--ar-color); max-height: 224px; overflow: hidden; width: 100%; text-align: center; }
+  .speaker { margin-top: 30px; font-size: 34px; font-weight: 500; }
+
+  .soon { margin-top: auto; font-size: 32px; font-weight: 500; }
+
+  /* right column: card with only the time and the countdown */
+  .card { align-self: center; background: rgba(var(--paper-rgb),.97); color: var(--ink); border-radius: calc(32px * var(--corners)); padding: 50px 52px 48px; text-align: center;
+          box-shadow: 0 40px 80px -40px rgba(0,0,0,.6), 0 0 0 1px rgba(var(--accent-rgb),.25); }
+  .card h3 { font-size: 30px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+  .card .dates { margin-top: 18px; font-size: 22px; }
+  .card .dates .nl { color: var(--muted); }
+  .adhan-lbl { margin-top: 38px; font-size: 22px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+  .card .time { margin-top: 8px; font-size: 150px; font-weight: 700; line-height: 1; color: var(--main); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+
+  .count { --nl-color: var(--paper); --ar-color: var(--accent); --bar-color: var(--accent); margin: 40px -18px 0; background: var(--main); color: var(--paper); border-radius: calc(22px * var(--corners)); padding: 28px 30px 34px; }
+  .count .lbl { font-size: 22px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+  .count b { display: block; margin-top: 12px; font-size: 128px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -.02em; white-space: nowrap; }
+  .count b.days { font-size: 92px; padding: 10px 0 8px; }
+  .count b.word { font-family: var(--ar-display); font-size: 96px; line-height: 1.25; color: var(--accent); font-weight: 400; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="left">
+    <img class="logo" src="/assets/logo" alt="" data-image="logo">
+
+    <div class="row">
+      <div class="live"><i></i>LIVE</div>
+      <span class="duo kicker" data-label="*Kicker"><span class="nl"></span><i class="bar"></i><span class="ar" lang="ar"></span></span>
+    </div>
+
+    <h1 class="title-nl" id="titleNl"></h1>
+    <div class="title-ar" id="titleAr" lang="ar"></div>
+    <span class="duo speaker" id="speaker"><span class="nl" id="speakerNl"></span><i class="bar"></i><span class="ar" id="speakerAr" lang="ar"></span></span>
+
+    <span class="duo soon" data-label="soon"><span class="nl"></span><i class="bar"></i><span class="ar" lang="ar"></span></span>
+  </section>
+
+  <aside class="card light">
+    <h3 class="duo" data-label="*Card"><span class="nl"></span><i class="bar"></i><span class="ar" lang="ar"></span></h3>
+    <div><span class="duo dates"><span class="nl" id="dateNl"></span><i class="bar"></i><span class="ar" id="hijri" lang="ar"></span></span></div>
+
+    <div class="timed"><span class="duo adhan-lbl" data-label="*Time"><span class="nl"></span><i class="bar"></i><span class="ar" lang="ar"></span></span></div>
+    <div class="time timed" id="time"></div>
+
+    <div class="count timed">
+      <span class="duo lbl" id="countLbl"><span class="nl"></span><i class="bar"></i><span class="ar" lang="ar"></span></span>
+      <b id="count"></b>
+    </div>
+  </aside>
+</div>
+
+<script src="/masjid.js"></script>
+<script src="state.js"></script>
+<script>
+  let state;
+  const $ = (id) => document.getElementById(id);
+
+  LIVE.onState((s) => {
+    state = s;
+    const f = LIVE.fmt, has = f.hasTitle(s);
+    $("titleNl").textContent = has ? (s.titleNl || "") : f.dateShort(s.date);
+    $("titleAr").textContent = has ? (s.titleAr || "") : "";
+    $("titleNl").classList.toggle("hidden", !$("titleNl").textContent);
+    $("titleAr").classList.toggle("hidden", !$("titleAr").textContent);
+    LIVE.duo($("speaker"), s.speakerNl, s.speakerAr, document.querySelector(".left").clientWidth);
+    $("dateNl").textContent = f.date(s.date);
+    $("hijri").textContent = f.hijriAr(s.date);
+    $("time").textContent = s.time || "–:––";
+    // a livestream without a start time shows only the date; the jumuah always has one, so there a missing time is visible
+    for (const el of document.querySelectorAll(".timed")) el.classList.toggle("hidden", !s.time && s.kind !== "jumuah");
+    // Text size by length (max 70 / 60 characters): never more than 3 / 2 lines
+    LIVE.scale($("titleNl"), [[18, 96], [30, 80], [45, 68], [70, 56]], 40);
+    LIVE.scale($("titleAr"), [[18, 84], [32, 72], [60, 58]], 40);
+    tick();
+  });
+
+  function tick() {
+    if (!state) return;
+    const diff = LIVE.fmt.at(state.time || "00:00", new Date(state.date + "T00:00:00")) - LIVE.now();
+    const set = (label, val, cls) => {
+      LIVE.duo($("countLbl"), ...label);
+      $("count").textContent = val; $("count").className = cls || "";
+    };
+    const left = LIVE.label("left"), kind = (k) => LIVE.label(state.kind + k);
+    if (!state.time) {
+      set(left, "–:––");
+    } else if (diff > 0) {
+      // Count down to the start; hours only when more than an hour away.
+      // More than a day away (only when previewing on another day): days + hours.
+      const s = Math.ceil(diff / 1e3), d = Math.floor(s / 86400), h = Math.floor(s / 3600) % 24, m = Math.floor(s / 60) % 60, sec = s % 60;
+      const p = (n) => String(n).padStart(2, "0");
+      const [dd, hh] = (LIVE.label("dayHour")[0] || "d h").split(" ");
+      if (d) set(left, `${d}${dd} ${h}${hh || ""}`, "days");
+      else set(left, h ? `${h}:${p(m)}:${p(sec)}` : `${m}:${p(sec)}`);
+    } else {
+      set(kind("Now"), kind("Word")[1] || kind("Word")[0], "word");
+    }
+  }
+  setInterval(tick, 1000);
+</script>
+</body>
+</html>

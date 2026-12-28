@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Outro</title>
+<link rel="stylesheet" href="/theme.css" id="theme">
+<link rel="stylesheet" href="shared.css">
+<style>
+  body {
+    background:
+      radial-gradient(1100px 800px at 30% 45%, rgba(var(--main-light-rgb),.6), transparent 70%),
+      linear-gradient(160deg, var(--main) 0%, var(--main-dark) 70%);
+    color: var(--paper); position: relative;
+  }
+  body::before { content: ""; position: absolute; inset: 0; background: var(--pattern) 0 0 / var(--pattern-size); opacity: .07;
+                 -webkit-mask-image: linear-gradient(90deg, transparent 25%, #000 80%); }
+  .wrap { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 620px; gap: 110px; align-items: center; padding: 100px 150px; }
+
+  /* left */
+  .left { display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .logo { height: 200px; max-width: 760px; object-fit: contain; } /* same as intro */
+  .nl-big { margin-top: 60px; font-size: 76px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; color: var(--nl-color); }
+  /* Amiri has tall ascenders and deep descenders: own line box, extra room above */
+  .ar-big { margin-top: 26px; font-family: var(--ar-display); font-size: 110px; color: var(--ar-color); line-height: 1.6; }
+  .next { margin-top: 56px; display: flex; flex-direction: column; align-items: center; gap: 10px; border: 1.5px solid rgba(var(--accent-rgb),.45); border-radius: calc(22px * var(--corners)); padding: 22px 40px 24px; }
+  .next .lbl { font-size: 20px; letter-spacing: .2em; text-transform: uppercase; font-weight: 700; }
+  .next .val { font-size: 32px; font-weight: 600; }
+  .next .t { color: var(--accent); margin-left: 14px; }
+
+  /* right: rotating QR card */
+  .card { position: relative; background: var(--paper); color: var(--ink); border-radius: calc(32px * var(--corners)); padding: 44px 50px 40px;
+          box-shadow: 0 40px 80px -40px rgba(0,0,0,.6), 0 0 0 1px rgba(var(--accent-rgb),.25); }
+  .card .heading { font-size: 22px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; text-align: center; }
+  .slides { position: relative; height: 640px; margin-top: 26px; }
+  .slide { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; opacity: 0; transform: translateY(14px);
+           transition: opacity .7s ease, transform .7s ease; }
+  .slide.on { opacity: 1; transform: none; }
+  .qr { position: relative; width: 440px; height: 440px; }
+  .qr > img { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+  .qr .badge { position: absolute; left: 50%; top: 50%; width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 50%;
+               background: var(--paper); display: grid; place-items: center; }
+  .qr .badge svg, .qr .badge img { width: 88px; height: 88px; display: block; object-fit: contain; }
+  .name { margin-top: 34px; display: flex; align-items: center; gap: 18px; font-size: 44px; font-weight: 700; letter-spacing: -.01em; }
+  .name svg { width: 52px; height: 52px; }
+  .handle { margin-top: 8px; font-size: 28px; color: var(--muted); font-weight: 500; }
+  .dots { display: flex; justify-content: center; gap: 12px; margin-top: 6px; }
+  .dots i { width: 12px; height: 12px; border-radius: 50%; background: rgba(var(--ink-rgb),.15); transition: background .4s, width .4s; }
+  .dots i.on { width: 36px; border-radius: calc(6px * var(--corners)); background: var(--accent-strong); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="left">
+    <img class="logo" src="/assets/logo" alt="" data-image="logo">
+    <div class="nl-big" id="thanks"></div>
+    <div class="ar-big" id="thanksAr" lang="ar"></div>
+    <div class="next" id="next">
+      <span class="duo lbl" data-label="*Next"><span class="nl"></span><i class="bar"></i><span class="ar" lang="ar"></span></span>
+      <div class="val"><span id="nextDate"></span><span class="t" id="nextTime"></span></div>
+    </div>
+  </section>
+
+  <aside class="card light">
+    <div class="heading"><span class="duo" data-label="connect"><span class="nl"></span><i class="bar"></i><span class="ar" lang="ar"></span></span></div>
+    <div class="slides" id="slides"></div>
+    <div class="dots" id="dots"></div>
+  </aside>
+</div>
+
+<script src="/masjid.js"></script>
+<script src="state.js"></script>
+<script>
+  // Icons drawn on a 24×24 grid.
+  const ICON = {
+    whatsapp: `<svg viewBox="0 0 24 24"><circle cx="12" cy="11.6" r="9.6" fill="#25D366"/><path d="M2.6 21.4l1.5-5 3.6 3.4z" fill="#25D366"/>
+      <path fill="#fff" d="M8.6 6.7c.3 0 .5 0 .7.5l.9 2.2c.1.2.1.4 0 .6l-.5.7c-.2.2-.2.4 0 .7.7 1.2 1.7 2.1 2.9 2.8.3.2.5.1.7-.1l.6-.7c.2-.2.4-.3.7-.2l2.1 1c.3.1.4.3.4.5 0 .9-.6 1.9-1.6 2.1-1 .2-2.6-.1-4.6-1.6-2-1.5-3.4-3.5-3.7-4.9-.3-1.4.4-2.4.9-2.9.2-.2.3-.4.7-.5z"/></svg>`,
+    instagram: `<svg viewBox="0 0 24 24"><defs><linearGradient id="ig" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#FEC053"/><stop offset=".45" stop-color="#F2203E"/><stop offset=".75" stop-color="#B729A8"/><stop offset="1" stop-color="#5342D6"/></linearGradient></defs>
+      <rect x="1.5" y="1.5" width="21" height="21" rx="6" fill="url(#ig)"/><rect x="5.6" y="5.6" width="12.8" height="12.8" rx="3.8" fill="none" stroke="#fff" stroke-width="1.8"/>
+      <circle cx="12" cy="12" r="3.2" fill="none" stroke="#fff" stroke-width="1.8"/><circle cx="16.3" cy="7.7" r="1.05" fill="#fff"/></svg>`,
+    facebook: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" fill="#1877F2"/>
+      <path fill="#fff" d="M13.4 22.4v-7.6h2.5l.4-3h-2.9V9.9c0-.9.3-1.5 1.5-1.5h1.5V5.7c-.3 0-1.2-.1-2.2-.1-2.2 0-3.7 1.3-3.7 3.8v2.4H8v3h2.5v7.4z"/></svg>`,
+    website: `<img src="/assets/emblem" alt="" data-image="emblem">`,
+  };
+  // Links of the masjid (Looks page). An empty link leaves that code out.
+  const SLIDES = [
+    { key: "whatsapp", name: () => LIVE.label("whatsapp")[0] },
+    { key: "instagram", name: () => "Instagram" },
+    { key: "facebook", name: () => "Facebook" },
+    { key: "website" },
+  ];
+  const SECONDS = Number(new URLSearchParams(location.search).get("qrSeconds")) || 8;
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+  // The line under the name, taken from the link
+  function handle(key, url) {
+    try {
+      const u = new URL(url), p = u.pathname.replace(/\/+$/, "");
+      if (key === "whatsapp") return `${LIVE.label("follow")[0]} ${MASJID.name}`;
+      if (key === "instagram") return "@" + p.split("/").pop();
+      if (key === "facebook") return u.hostname.replace(/^www\./, "") + p;
+      return u.hostname.replace(/^www\./, "") + (p || "");
+    } catch { return url; }
+  }
+
+  const slidesEl = document.getElementById("slides"), dotsEl = document.getElementById("dots");
+  let shown = "", idx = -1;
+  function build(links) {
+    const list = SLIDES.map((s) => ({ ...s, url: links[s.key] })).filter((s) => s.url);
+    const key = JSON.stringify([list.map((s) => s.url), MASJID.version, MASJID.name, MASJID.labels, MASJID.looks.colors.ink]);
+    if (key === shown) return; // unchanged: keep rotating
+    shown = key;
+    slidesEl.innerHTML = list.map((s) => {
+      const img = `/api/qr?data=${encodeURIComponent(s.url)}&color=${MASJID.looks.colors.ink.slice(1)}`;
+      const name = s.key === "website" ? esc(handle("website", s.url)) : esc(s.name());
+      const sub = s.key === "website" ? LIVE.label("website")[0] : handle(s.key, s.url);
+      return `<div class="slide">
+        <div class="qr"><img src="${img}" alt=""><div class="badge">${ICON[s.key]}</div></div>
+        <div class="name">${s.key === "website" ? "" : ICON[s.key]}${name}</div>
+        <div class="handle">${esc(sub)}</div>
+      </div>`;
+    }).join("");
+    dotsEl.innerHTML = list.map(() => "<i></i>").join("");
+    document.querySelector(".card").classList.toggle("hidden", !list.length);
+    idx = -1; next();
+  }
+  function next() {
+    const n = slidesEl.children.length;
+    if (!n) return;
+    idx = (idx + 1) % n;
+    [...slidesEl.children].forEach((el, i) => el.classList.toggle("on", i === idx));
+    [...dotsEl.children].forEach((el, i) => el.classList.toggle("on", i === idx));
+  }
+  setInterval(next, SECONDS * 1000);
+
+  LIVE.onState((s) => {
+    build(s.links || {});
+    [document.getElementById("thanks").textContent, document.getElementById("thanksAr").textContent] = LIVE.label("thanks");
+    document.getElementById("next").classList.toggle("hidden", !s.next);
+    if (!s.next) return;
+    document.getElementById("nextDate").textContent = LIVE.fmt.date(s.next.date);
+    document.getElementById("nextTime").textContent = s.next.time || "";
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 260" width="720" height="520">
+  <!-- the emblem with the name under it; a middle gold that reads on dark and on light -->
+  <g transform="translate(107 4) scale(.73)">
+    <circle cx="100" cy="100" r="96" fill="#1d3557" stroke="#c29d52" stroke-width="6"/>
+    <path fill="none" stroke="#c29d52" stroke-width="2.5" stroke-linejoin="round" opacity=".6" d="M100 18 124 42h34v34l24 24-24 24v34h-34l-24 24-24-24H42v-34L18 100l24-24V42h34z"/>
+    <g fill="#e6c987">
+      <path d="M72 122c0-22 16-30 24-38 2-2 4-5 4-8 0 3 2 6 4 8 8 8 24 16 24 38z"/>
+      <path d="M98.500 62h3v16h-3z"/><circle cx="100" cy="60" r="4"/>
+      <path d="M66 126h68v22h-24v-8a10 10 0 0 0-20 0v8H66z"/>
+      <path d="M50 148V92l6-13 6 13v56zM138 148V92l6-13 6 13v56z"/>
+    </g>
+  </g>
+  <text x="180" y="212" text-anchor="middle" textLength="356" lengthAdjust="spacingAndGlyphs" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="50" font-weight="700" fill="#b8934a">Example Masjid</text>
+  <path d="M110 242h58m24 0h58" stroke="#b8934a" stroke-width="3" stroke-linecap="round"/>
+  <path d="m180 235 7 7-7 7-7-7z" fill="#b8934a"/>
+</svg>

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>YouTube thumbnail (1280×720)</title>
+<link rel="stylesheet" href="/theme.css" id="theme">
+<link rel="stylesheet" href="shared.css">
+<style>
+  html, body { width: 1280px; height: 720px; }
+  body { position: relative; background: var(--main-dark); color: var(--paper); }
+  /* The photo is assets/thumbnail of the masjid; ?base=<url> shows another one */
+  .photo { position: absolute; inset: 0; background-size: cover; background-position: 70% 30%; }
+  .shade { position: absolute; inset: 0;
+           background: linear-gradient(90deg, rgba(var(--main-dark-rgb),.97) 0%, rgba(var(--main-dark-rgb),.9) 36%, rgba(var(--main-dark-rgb),.35) 62%, rgba(var(--main-dark-rgb),0) 78%),
+                       linear-gradient(0deg, rgba(var(--main-dark-rgb),.55), transparent 35%); }
+  .txt { position: absolute; left: 64px; top: 64px; bottom: 60px; width: 700px; display: flex; flex-direction: column; }
+  .tag { align-self: flex-start; display: inline-flex; align-items: center; gap: 14px; font-size: 22px; font-weight: 800; letter-spacing: .2em; text-transform: uppercase; color: var(--main-dark); background: var(--accent); border-radius: calc(8px * var(--corners)); padding: 8px 16px; }
+  .tag .bar { width: 3px; height: 22px; background: var(--main-dark); border-radius: 2px; }
+  .tag .ar { font-family: var(--ar); font-size: 26px; letter-spacing: 0; line-height: 1; margin: 0; color: var(--main-dark); }
+  .title-nl { margin-top: 30px; font-size: 76px; line-height: 1.02; font-weight: 800; letter-spacing: -.025em; max-height: 240px; overflow: hidden; }
+  .title-ar { margin-top: 14px; font-family: var(--ar-display); font-size: 72px; line-height: 1.3; color: var(--accent); text-align: left; max-height: 200px; overflow: hidden; }
+  .foot { margin-top: auto; display: flex; align-items: center; gap: 18px; font-size: 28px; font-weight: 600; }
+  .foot > .bar { width: 4px; align-self: stretch; background: var(--accent); border-radius: 2px; }
+  .foot .duo { justify-content: flex-start; }  .foot .duo.stacked { align-items: flex-start; }
+  .foot small { display: block; font-size: 22px; font-weight: 500; color: rgba(var(--paper-rgb),.75); margin-top: 4px; }
+</style>
+</head>
+<body>
+<div class="photo" id="photo"></div>
+<div class="shade"></div>
+<div class="txt">
+  <div class="tag" data-label="*Kicker"><span></span><i class="bar"></i><span class="ar" lang="ar"></span></div>
+  <div class="title-nl" id="titleNl"></div>
+  <div class="title-ar" id="titleAr" lang="ar"></div>
+  <div class="foot"><span class="bar"></span><div><span class="duo" id="speaker"><span class="nl"></span><i class="bar"></i><span class="ar" lang="ar"></span></span><small id="date"></small></div></div>
+</div>
+<script src="/masjid.js"></script>
+<script src="state.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  // Advanced mode: state.thumbnail.base = own base photo (text on top),
+  // state.thumbnail.custom = own finished thumbnail, shown as is (no text).
+  const DEFAULT_BASE = new URLSearchParams(location.search).get("base") || "/assets/thumbnail";
+  LIVE.onState((s) => {
+    const t = s.thumbnail || {};
+    const custom = !!t.custom;
+    $("photo").style.backgroundImage = `url("${custom ? t.custom : (t.base || LIVE.image(DEFAULT_BASE))}")`;
+    $("photo").style.backgroundPosition = custom ? "center" : "";
+    document.querySelector(".shade").classList.toggle("hidden", custom);
+    document.querySelector(".txt").classList.toggle("hidden", custom);
+    const has = LIVE.fmt.hasTitle(s);
+    $("titleNl").textContent = has ? (s.titleNl || "") : LIVE.fmt.dateShort(s.date);
+    $("titleAr").textContent = has ? (s.titleAr || "") : LIVE.label(s.kind + "Kicker")[1];
+    LIVE.duo($("speaker"), s.speakerNl, s.speakerAr, document.querySelector(".foot").clientWidth - 22); // minus the bar and gap
+    $("date").textContent = LIVE.fmt.date(s.date);
+    // Text size by length (max 70 / 60 characters)
+    LIVE.scale($("titleNl"), [[22, 76], [40, 62], [70, 50]], 36);
+    LIVE.scale($("titleAr"), [[20, 72], [38, 58], [60, 48]], 36);
+  });
+</script>
+</body>
+</html>

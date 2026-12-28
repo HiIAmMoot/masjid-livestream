@@ -1,0 +1,52 @@
+/* What the pages for the operator share (livestream, fundraiser, looks) */
+html, body { width: auto; height: auto; overflow: auto; }
+body { background: #e9e5da; color: var(--ink); padding: 24px 32px 48px; font-size: 15px; }
+[hidden] { display: none !important; }
+nav.top { display: flex; align-items: center; gap: 8px; margin-bottom: 22px; }
+nav.top b { font-size: 20px; margin-right: 18px; }
+nav.top a { padding: 8px 14px; border-radius: 10px; font-weight: 600; color: var(--ink); text-decoration: none; }
+nav.top a:hover { background: #ddd7c8; }
+nav.top a[aria-current] { background: var(--main); color: var(--paper); }
+
+.panel { background: var(--paper); border-radius: 16px; padding: 24px 28px; margin-bottom: 28px; max-width: 1948px; box-shadow: 0 8px 24px -16px rgba(0,0,0,.35); }
+.panel h2 { font-size: 13px; letter-spacing: .16em; text-transform: uppercase; color: var(--main-light); margin-bottom: 16px; display: flex; align-items: center; gap: 14px; }
+.pairs { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 32px; }
+.field label { display: block; font-weight: 700; font-size: 14px; margin-bottom: 6px; }
+.field label small { font-weight: 500; color: var(--muted); margin-left: 6px; }
+.field label .counter { float: right; font-weight: 500; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.field label .counter.full { color: #b4532a; font-weight: 700; }
+.field input, .field select { width: 100%; font: inherit; font-size: 17px; padding: 10px 12px; border: 1.5px solid #cfc8b6; border-radius: 10px; background: #fff; color: var(--ink); }
+.field input:focus, .field select:focus { outline: none; border-color: var(--action); box-shadow: 0 0 0 3px rgba(var(--action-rgb),.15); }
+.field input[dir="rtl"] { font-family: var(--ar); font-size: 19px; }
+.field input[type="file"] { padding: 8px; font-size: 14px; }
+.warn:empty { display: none; }
+.warn { margin-top: 6px; padding: 7px 10px; border-radius: 8px; font-size: 13px; font-weight: 600; background: #fbeedd; color: #8a4a12; border: 1px solid #efc996; }
+.warn.cut { background: #fbe3dc; color: #9b2f17; border-color: #eeb3a3; }
+
+.actions { margin-top: 8px; display: flex; align-items: center; gap: 22px; padding-top: 16px; border-top: 1px solid #e2dccb; }
+.actions label { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.actions .right { margin-left: auto; color: var(--muted); }
+.actions .right b { color: var(--ink); }
+button.go { font: inherit; font-size: 14px; font-weight: 700; border-radius: 8px; padding: 9px 20px; cursor: pointer; border: 0; background: var(--main); color: var(--paper); }
+button.go:disabled { opacity: .4; cursor: default; }
+button.small { font: inherit; font-size: 12px; font-weight: 700; letter-spacing: 0; text-transform: none; border: 1.5px solid var(--action); color: var(--action); background: #fff; border-radius: 8px; padding: 4px 10px; cursor: pointer; }
+.panel a { color: var(--action); }
+.msg { font-weight: 600; color: var(--action); }
+.go + .msg { margin-left: 14px; }
+.actions .go + .msg { margin-left: 0; }
+.msg.error { color: #9b2f17; }
+
+.adv { margin-top: 6px; border-top: 1px solid #e2dccb; padding: 14px 0; }
+.adv summary { cursor: pointer; font-weight: 700; color: var(--action); font-size: 14px; }
+.adv .choices { display: flex; gap: 6px 24px; margin: 14px 0; font-weight: 600; }
+
+/* previews of the screens, about half size */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, 902px); gap: 28px; }
+figure { margin: 0; }
+figcaption { font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+figcaption a { color: var(--action); font-weight: 400; margin-left: 8px; }
+.box { width: 902px; height: 507px; overflow: hidden; border-radius: 10px; box-shadow: 0 8px 24px -12px rgba(0,0,0,.35); background: #222; position: relative; }
+.box iframe { width: 1920px; height: 1080px; border: 0; transform: scale(.47); transform-origin: 0 0; }
+.box.thumb iframe { width: 1280px; height: 720px; transform: scale(.705); }
+.box .photo { position: absolute; inset: 0; width: 902px; height: 507px; object-fit: cover; }
+.box .photo + iframe { position: relative; }

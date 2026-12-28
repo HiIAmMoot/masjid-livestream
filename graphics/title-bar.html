@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Title bar (lower third, transparent)</title>
+<link rel="stylesheet" href="/theme.css" id="theme">
+<link rel="stylesheet" href="shared.css">
+<style>
+  body { background: transparent; }
+  .lt { position: absolute; left: 96px; bottom: 84px; display: flex; align-items: stretch; filter: drop-shadow(0 18px 40px rgba(var(--main-dark-rgb),.45)); }
+
+  .mark { position: relative; z-index: 2; width: 150px; background: var(--main-dark); border-radius: calc(22px * var(--corners)) 0 0 calc(22px * var(--corners)); display: grid; place-items: center; }
+  .mark img { width: 112px; height: auto; max-height: 130px; object-fit: contain; }
+  .mark::after { /* gold edge */
+    content: ""; position: absolute; right: 0; top: 0; bottom: 0; width: 3px; background: var(--accent-strong); }
+
+  .body { position: relative; background: var(--main); color: var(--paper); border-radius: 0 calc(22px * var(--corners)) calc(22px * var(--corners)) 0; padding: 30px 44px 22px 40px;
+          background-image: linear-gradient(90deg, rgba(var(--main-rgb),1) 60%, rgba(var(--main-rgb),.92)), var(--pattern); background-size: auto, var(--pattern-small); }
+
+  /* Title and speaker in one grid: own language anchored left, Arabic anchored right, one divider for both rows */
+  .grid { display: grid; grid-template-columns: auto 5px auto; column-gap: 30px; align-items: center; }
+  .t-nl, .s-nl { grid-column: 1; color: var(--nl-color); text-align: left; }
+  .t-ar, .s-ar { grid-column: 3; color: var(--ar-color); text-align: right; }
+  .t-nl, .t-ar { grid-row: 1; }
+  .s-nl, .s-ar { grid-row: 2; margin-top: 6px; }
+  .divider { grid-column: 2; grid-row: 1 / span 2; align-self: stretch; margin: 8px 0 4px; background: var(--accent); border-radius: 3px; }
+  /* titles: at most 620 px wide and 2 lines each, size by length (see layout()) */
+  .t-nl { font-size: 46px; font-weight: 700; letter-spacing: -.01em; line-height: 1.12; max-width: 620px; max-height: calc(2.3em + 28px); overflow: hidden; }
+  .t-ar { font-family: var(--ar-display); font-size: 50px; line-height: 1.3; max-width: 620px; max-height: calc(2.65em + 28px); overflow: hidden; }
+  /* a title stays on one line (it gets smaller if needed); only long titles (class .wrap) may use two */
+  .t-nl, .t-ar { white-space: nowrap; }
+  /* room above and below for accents and Arabic dots, without changing the layout */
+  .t-nl, .t-ar { padding-block: 14px; margin-block: -14px; }
+  /* long titles: two lines at most; a third line is never drawn (it would fall over the speaker) */
+  .t-nl.wrap, .t-ar.wrap { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  .s-nl { font-size: 27px; font-weight: 500; opacity: .9; }
+  .s-ar { font-size: 30px; line-height: 1.2; }
+
+  /* Label as a tab on the top edge, its | lined up with the divider */
+  .tag { position: absolute; top: 0; left: 0; transform: translateY(-50%); display: inline-flex; align-items: center; gap: 12px; white-space: nowrap;
+         font-size: 18px; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; color: var(--main-dark);
+         background: var(--accent); border-radius: calc(8px * var(--corners)); padding: 6px 14px; box-shadow: 0 0 0 4px var(--main); }
+  .tag .bar { width: 3px; height: 18px; background: var(--main-dark); border-radius: 2px; }
+  .tag .ar { font-family: var(--ar); font-size: 21px; letter-spacing: 0; line-height: 1; font-weight: 700; }
+
+  /* ---------- animation ----------
+     in:  logo block pops in, gold edge grows, the bar wipes open, the divider grows,
+          own language slides in from the left and Arabic from the right, then the tab drops onto the edge.
+     out: the same in reverse, quicker. */
+  .mark { transform: scale(.6); opacity: 0; transition: transform .35s cubic-bezier(.5,0,.75,0) .35s, opacity .25s ease .4s; }
+  .mark::after { transform: scaleY(0); transition: transform .25s ease .25s; }
+  .body { clip-path: inset(-40px 100% 0 0); transition: clip-path .4s cubic-bezier(.7,0,.84,0) .1s; }
+  .divider { transform: scaleY(0); transition: transform .2s ease; }
+  .t-nl, .s-nl { opacity: 0; transform: translateX(-30px); transition: opacity .2s ease, transform .2s ease; }
+  .t-ar, .s-ar { opacity: 0; transform: translateX(30px); transition: opacity .2s ease, transform .2s ease; }
+  .tag { opacity: 0; margin-top: -14px; transition: opacity .15s ease, margin-top .15s ease; }
+
+  .lt.in .mark { transform: none; opacity: 1; transition: transform .55s cubic-bezier(.34,1.56,.64,1), opacity .3s ease; }
+  .lt.in .mark::after { transform: none; transition: transform .4s cubic-bezier(.2,.8,.2,1) .3s; }
+  .lt.in .body { clip-path: inset(-40px -10px -10px 0); transition: clip-path .8s cubic-bezier(.16,1,.3,1) .4s; }
+  .lt.in .divider { transform: none; transition: transform .5s cubic-bezier(.16,1,.3,1) .7s; }
+  .lt.in .t-nl, .lt.in .t-ar { opacity: 1; transform: none; transition: opacity .5s ease .8s, transform .7s cubic-bezier(.16,1,.3,1) .8s; }
+  .lt.in .s-nl, .lt.in .s-ar { opacity: 1; transform: none; transition: opacity .5s ease .95s, transform .7s cubic-bezier(.16,1,.3,1) .95s; }
+  .lt.in .tag { opacity: 1; margin-top: 0; transition: opacity .35s ease 1.15s, margin-top .5s cubic-bezier(.34,1.56,.64,1) 1.15s; }
+</style>
+</head>
+<body data-transparent>
+<div class="lt" id="lt">
+  <div class="mark"><img src="/assets/emblem" alt="" data-image="emblem"></div>
+  <div class="body">
+    <span class="tag" id="tag" data-label="*Kicker"><span></span><i class="bar" id="tagBar"></i><span class="ar" lang="ar"></span></span>
+    <div class="grid" id="grid">
+      <span class="t-nl" id="titleNl"></span>
+      <i class="divider" id="divider"></i>
+      <span class="t-ar" id="titleAr" lang="ar"></span>
+      <span class="s-nl" id="speakerNl"></span>
+      <span class="s-ar" id="speakerAr" lang="ar"></span>
+    </div>
+  </div>
+</div>
+<script src="/masjid.js"></script>
+<script src="state.js"></script>
+<script>
+  /*
+   * Shown when there is a title and state.lowerThird is not false.
+   * The animation plays when the page loads: in OBS every time (shut down when not visible), in vMix the overlay brings its own transition.
+   * ?replay=<seconds> plays in → out in a loop (for checking the animation).
+   */
+  const $ = (id) => document.getElementById(id);
+  let first = true;
+
+  function set(id, text) { $(id).textContent = text || ""; $(id).classList.toggle("hidden", !text); }
+
+  function layout(s) {
+    set("titleNl", s.titleNl); set("titleAr", s.titleAr);
+    set("speakerNl", s.speakerNl); set("speakerAr", s.speakerAr);
+
+    // Text size by length (max 70 / 60 characters). Short titles always stay on
+    // one line; only from 36 / 30 characters a title may wrap onto a second line
+    // instead of getting too small. fit() is only the safety net.
+    $("titleNl").classList.toggle("wrap", [...(s.titleNl || "")].length > 36);
+    $("titleAr").classList.toggle("wrap", [...(s.titleAr || "")].length > 30);
+    LIVE.scale($("titleNl"), [[28, 46], [45, 40], [70, 34]], 26);
+    LIVE.scale($("titleAr"), [[24, 50], [40, 44], [60, 38]], 28);
+    // One divider for both rows; only when there is own language and Arabic
+    const anyNl = !$("titleNl").classList.contains("hidden") || !!s.speakerNl;
+    const anyAr = !!(s.titleAr || s.speakerAr);
+    $("divider").classList.toggle("hidden", !(anyNl && anyAr));
+
+    // Line up the tab's | with the divider (or centre it when there is no divider)
+    const body = $("tag").parentElement.getBoundingClientRect();
+    const d = $("divider").getBoundingClientRect(), tb = $("tagBar").getBoundingClientRect(), t = $("tag").getBoundingClientRect();
+    const target = anyNl && anyAr ? d.left + d.width / 2 : body.left + body.width / 2;
+    const left = target - body.left - (tb.left - t.left + tb.width / 2);
+    $("tag").style.left = Math.max(24, Math.min(left, body.width - t.width - 24)) + "px";
+  }
+
+  // (state.js renders again once the fonts are in, so the layout is measured with the right font)
+  LIVE.onState((s) => {
+    layout(s);
+    const show = LIVE.fmt.hasTitle(s) && s.lowerThird !== false;
+    // On first load wait a moment, so the studio has the page on screen before the animation starts
+    setTimeout(() => $("lt").classList.toggle("in", show), first ? 400 : 0);
+    first = false;
+  });
+
+  // ?static: shown at once, no animation (for screenshots)
+  if (new URLSearchParams(location.search).has("static")) document.head.insertAdjacentHTML("beforeend", "<style>*,*::before,*::after{transition:none!important}</style>");
+  const replay = Number(new URLSearchParams(location.search).get("replay"));
+  if (replay) setInterval(() => $("lt").classList.toggle("in"), replay * 1000);
+</script>
+</body>
+</html>

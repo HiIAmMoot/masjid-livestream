@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Control</title>
+<style>
+  :root { --main: #1f2f3a; --paper: #fbfaf6; --ink: #161d22; --grey: #667077; --line: #e2ded3; --mark: #e6c987; --red: #b3261e; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; background: #ebe8e0; color: var(--ink); }
+  main { max-width: 980px; margin: 0 auto; padding: 22px; display: grid; gap: 16px; }
+  header { display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: 22px; color: var(--main); }
+  .clock { font-variant-numeric: tabular-nums; font-size: 22px; font-weight: 600; }
+  .muted { color: var(--grey); }
+  .card { background: var(--paper); border-radius: 14px; padding: 16px 18px; box-shadow: 0 1px 0 rgba(0,0,0,.05); }
+  .banner { border-radius: 10px; padding: 10px 14px; font-weight: 600; margin-bottom: 6px; }
+  .banner.warn { background: #fbe9c8; color: #6b4200; }
+  .banner.err { background: #f7d7d4; color: var(--red); }
+  .banner.practice { background: #dfe9f6; color: #1f3f66; }
+  .row { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+  .pill { display: inline-flex; gap: 6px; align-items: center; padding: 4px 10px; border-radius: 99px; background: var(--line); font-size: 14px; }
+  .pill.on { background: var(--main); color: var(--paper); }
+  .pill.live { background: var(--red); color: #fff; }
+  .next { font-size: 18px; }
+  .next b { font-variant-numeric: tabular-nums; font-size: 26px; color: var(--main); }
+  table { width: 100%; border-collapse: collapse; }
+  td { padding: 8px 6px; border-top: 1px solid var(--line); font-size: 15px; }
+  td.t { font-variant-numeric: tabular-nums; width: 70px; font-weight: 600; }
+  td.s { width: 150px; }
+  td.a { width: 110px; text-align: right; }
+  .st { font-size: 13px; padding: 2px 8px; border-radius: 99px; background: var(--line); }
+  .st.done { background: #d5eadb; color: #1d5b33; }
+  .st.now { background: var(--mark); }
+  .st.missed, .st.error { background: #f7d7d4; color: var(--red); }
+  .err { color: var(--red); font-size: 13px; }
+  .buttons { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+  button { font: inherit; font-weight: 600; border: 0; border-radius: 10px; padding: 14px 10px; cursor: pointer; background: var(--main); color: var(--paper); }
+  button.small { padding: 5px 10px; font-size: 13px; font-weight: 500; background: var(--line); color: var(--ink); }
+  button.active { outline: 3px solid var(--mark); }
+  button.panic { background: var(--red); }
+  button:disabled { opacity: .5; cursor: default; }
+  label.sw { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; }
+  label.sw input { width: 20px; height: 20px; accent-color: var(--main); }
+  [hidden] { display: none !important; }
+  pre { margin: 0; max-height: 220px; overflow: auto; font-size: 12.5px; line-height: 1.45; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<main>
+  <header><h1 id="kind">Control</h1><span class="clock" id="clock">–</span><span class="muted" id="jumuah">Jumuah –</span></header>
+  <div id="banners"></div>
+
+  <section class="card row">
+    <label class="sw" id="autoSw"><input type="checkbox" id="auto"> Automatic</label>
+    <label class="sw" id="skipSw"><input type="checkbox" id="skipStream"> Skip livestream</label>
+    <span style="flex:1"></span>
+    <span class="pill" id="studio">Studio</span>
+    <span class="pill" id="stream">Stream</span>
+    <span class="pill" id="mic">Mic</span>
+    <span class="pill" id="program">Picture</span>
+    <span class="pill" id="listener">Listener</span>
+  </section>
+
+  <section class="card" id="stepsCard"><div class="next" id="next"></div><table id="steps"></table></section>
+  <section class="card" id="phasesCard" hidden><table id="phases"></table></section>
+
+  <section class="card buttons">
+    <button data-a="intro">Intro</button>
+    <button data-a="picture">Picture</button>
+    <button data-a="title" id="bTitle">Title bar</button>
+    <button data-a="fundraiser" id="bFund">Donations</button>
+    <button data-a="outro">Outro</button>
+    <button data-a="mic" id="bMic">Mic</button>
+    <button data-a="stream" id="bStream">Stream</button>
+    <button data-a="panic" class="panic">Panic</button>
+  </section>
+
+  <section class="card"><pre id="log"></pre></section>
+</main>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const hm = (d) => new Date(d).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  const hms = (d) => new Date(d).toLocaleTimeString("en-GB");
+  let s = null, skew = 0;
+
+  async function act(action, extra = {}) {
+    document.querySelectorAll("button").forEach((b) => (b.disabled = true));
+    try {
+      const r = await fetch("/api/do", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action, ...extra }) });
+      const j = await r.json();
+      if (!r.ok) alert(j.error || "Failed"); else render(j);
+    } catch { alert("Agent not reachable"); }
+    document.querySelectorAll("button").forEach((b) => (b.disabled = false));
+  }
+
+  document.querySelectorAll("button[data-a]").forEach((b) => b.addEventListener("click", () => {
+    const a = b.dataset.a;
+    if (a === "stream") {
+      const on = !(s && s.studio.streaming);
+      if (!on && !confirm("Stop the stream?")) return;
+      return act("stream", { on });
+    }
+    if (a === "outro" && !confirm("Go to the outro? After that the stream stops by itself.")) return;
+    act(a);
+  }));
+  $("auto").addEventListener("change", (e) => act("auto", { on: e.target.checked }));
+  $("skipStream").addEventListener("change", (e) => {
+    if (e.target.checked && !confirm("Do nothing automatically today?")) { e.target.checked = false; return; }
+    act("skipStream", { on: e.target.checked });
+  });
+  $("steps").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-step]");
+    if (b) act(b.dataset.do, { step: b.dataset.step });
+  });
+
+  function pill(el, text, cls) { el.textContent = text; el.className = "pill " + (cls || ""); }
+
+  function render(j) {
+    s = j; skew = new Date(j.now) - Date.now();
+    $("kind").textContent = j.name;
+    $("auto").checked = j.automatic;
+    $("skipStream").checked = j.skipStream;
+    $("autoSw").hidden = !j.canRun; $("skipSw").hidden = !j.canRun;
+    $("jumuah").textContent = "Jumuah " + (j.jumuah.time || "unknown");
+
+    const v = j.studio, b = [];
+    if (j.practice) b.push(["practice", `Practice mode: nothing is sent to ${v.name}`]);
+    if (!v.ok) b.push(["err", v.error]);
+    else if (v.missing.length) b.push(["warn", `Missing in ${v.name}: ${v.missing.join(", ")}`]);
+    if (!j.jumuah.time) b.push(["err", "No jumuah time"]);
+    else if (j.jumuah.error) b.push(["warn", "Jumuah time not refreshed, last known: " + j.jumuah.time]);
+    if (j.today && !j.automatic && !j.skipStream) b.push(["warn", "Automatic is off"]);
+    $("banners").innerHTML = b.map(([c, t]) => `<div class="banner ${c}">${esc(t)}</div>`).join("");
+
+    pill($("studio"), v.ok ? v.name : v.name + " gone", v.ok ? "on" : "");
+    pill($("stream"), v.streaming ? "LIVE" : "Stream off", v.streaming ? "live" : "");
+    pill($("mic"), v.mic ? "Mic on" : "Mic off", v.mic ? "on" : "");
+    pill($("program"), v.program || "–", "");
+    const d = j.detection, NAMES = { adhan: "Adhan", khutbah1: "Khutbah 1", pause: "Pause", khutbah2: "Khutbah 2", iqama: "Iqama", prayer: "Prayer", end: "End of prayer" };
+    const current = d.phases.length ? NAMES[d.phases[d.phases.length - 1].phase] : null;
+    $("listener").hidden = j.kind !== "jumuah";
+    pill($("listener"), d.listening ? "Hears: " + (current || "waiting for adhan") : "Not listening", d.listening ? "on" : "");
+    $("phasesCard").hidden = !d.phases.length;
+    $("phases").replaceChildren(...d.phases.map((f) => {
+      const tr = document.createElement("tr");
+      for (const [c, t] of [["t", hms(f.began)], ["", NAMES[f.phase] || f.phase], ["muted", f.evidence]]) { const td = document.createElement("td"); td.className = c; td.textContent = t; tr.append(td); }
+      return tr;
+    }));
+    $("bTitle").classList.toggle("active", !!v.title);
+    $("bFund").classList.toggle("active", !!v.fundraiser);
+    $("bFund").hidden = j.kind !== "fundraiser" && !v.fundraiser;
+    $("bMic").textContent = v.mic ? "Mic off" : "Mic on";
+    $("bStream").textContent = v.streaming ? "Stream off" : "Stream on";
+
+    $("stepsCard").hidden = !j.canRun && !j.steps.length;
+    $("steps").innerHTML = j.steps.map((x) => {
+      const stat = x.error ? "error" : x.status;
+      const btn = x.status === "planned" || x.status === "now" ? `<button class="small" data-step="${x.id}" data-do="skip">Skip</button>`
+        : x.status === "skipped" ? `<button class="small" data-step="${x.id}" data-do="unskip">Restore</button>` : "";
+      return `<tr><td class="t">${new Date(x.at).getSeconds() ? hms(x.at) : hm(x.at)}</td><td>${esc(x.label)}${x.error ? `<div class="err">${esc(x.error)}</div>` : ""}</td>
+        <td class="s"><span class="st ${stat}">${stat}${x.doneAt ? " " + hms(x.doneAt) : ""}</span></td><td class="a">${btn}</td></tr>`;
+    }).join("") || `<tr><td class="muted">Nothing planned today</td></tr>`;
+
+    $("log").textContent = j.log.slice().reverse().join("\n");
+    tickClock();
+  }
+
+  function tickClock() {
+    if (!s) return;
+    const n = new Date(Date.now() + skew);
+    $("clock").textContent = hms(n);
+    const nx = s.steps.find((x) => x.status === "planned" || x.status === "now");
+    if (!nx) { $("next").textContent = s.steps.length ? "No more steps today" : ""; return; }
+    const d = Math.max(0, Math.ceil((new Date(nx.at) - n) / 1e3)), p = (x) => String(x).padStart(2, "0");
+    const t = d >= 3600 ? `${Math.floor(d / 3600)}:${p(Math.floor(d / 60) % 60)}:${p(d % 60)}` : `${Math.floor(d / 60)}:${p(d % 60)}`;
+    $("next").innerHTML = `${esc(nx.label)} ${s.automatic || nx.id === "check" || nx.id === "end" ? "in" : "(manual) in"} <b>${t}</b>`;
+  }
+
+  async function poll() {
+    try { render(await (await fetch("/api/status")).json()); }
+    catch { $("banners").innerHTML = '<div class="banner err">Agent not reachable</div>'; }
+    setTimeout(poll, 1000);
+  }
+  setInterval(tickClock, 250);
+  poll();
+</script>
+</body>
+</html>

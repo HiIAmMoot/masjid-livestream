@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fundraiser</title>
+<link rel="stylesheet" href="/theme.css">
+<link rel="stylesheet" href="shared.css">
+<link rel="stylesheet" href="dashboard.css">
+<style>
+  .raisedRow { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px 40px; margin-bottom: 22px; }
+  .raisedRow #raised { width: 320px; font-size: 40px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .add { display: flex; align-items: flex-end; gap: 10px; }
+  .add input { width: 170px; }
+  .add .field input { font-size: 22px; }
+  .add button.go { font-size: 17px; padding: 13px 24px; }
+  .add .msg { align-self: center; }
+  .wide { grid-column: 1 / -1; }
+  h3 { font-size: 14px; margin: 24px 0 8px; }
+  .rows { display: grid; gap: 8px; margin-bottom: 10px; }
+  .row { display: grid; gap: 10px; align-items: center; }
+  .row.head { font-size: 12px; font-weight: 700; color: var(--muted); }
+  .row input:not([type="radio"]):not([type="checkbox"]) { width: 100%; font: inherit; font-size: 16px; padding: 8px 10px; border: 1.5px solid #cfc8b6; border-radius: 10px; background: #fff; color: var(--ink); }
+  .row input:disabled, .field input:disabled { background: #efece3; }
+  .row input[type="radio"], .row input[type="checkbox"] { justify-self: center; width: 18px; height: 18px; }
+  #milestones .row { grid-template-columns: minmax(160px, 1fr) 150px 150px 60px 80px; }
+  #actionRows .row { grid-template-columns: minmax(140px, 1fr) minmax(200px, 2fr) 90px 90px 50px 80px; }
+  .none { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; margin-left: 20px; }
+  .tools { display: flex; align-items: center; }
+  .trio { display: grid; grid-template-columns: repeat(3, 180px); gap: 18px; }
+</style>
+</head>
+<body>
+<nav class="top"><b id="name"></b><a href="/">Livestream</a><a href="fundraiser-edit.html" aria-current="page">Fundraiser</a><a href="looks.html">Looks</a><a id="control" target="_blank">Control</a></nav>
+
+<form id="form" class="panel" autocomplete="off">
+  <h2><span id="heading">Numbers</span><span class="msg error" id="dataError" role="status"></span></h2>
+  <div class="raisedRow">
+    <div class="field"><label for="raised">Raised</label><input id="raised" inputmode="decimal"></div>
+    <div class="add edit">
+      <div class="field"><label for="gift">New gift</label><input id="gift" inputmode="decimal"></div>
+      <button type="button" class="go" id="addGift" disabled>+ Add</button>
+      <span class="msg" id="giftMsg" role="status"></span>
+    </div>
+  </div>
+  <div class="pairs">
+    <div class="field"><label for="title">Title</label><input id="title" maxlength="80"></div>
+    <div class="field"><label for="goal">Goal</label><input id="goal" inputmode="decimal"></div>
+    <div class="field"><label for="iban">IBAN</label><input id="iban" maxlength="42"></div>
+    <div class="field"><label for="donateUrl">Donate link</label><input id="donateUrl" type="url" maxlength="300"></div>
+  </div>
+
+  <h3>Milestones</h3>
+  <div class="rows" id="milestones"></div>
+  <div class="tools"><button type="button" class="small edit" id="addMilestone">+ Milestone</button><label class="none"><input type="radio" name="focus" id="noFocus" value="" checked> No focus</label></div>
+
+  <h3>Actions</h3>
+  <div class="rows" id="actionRows"></div>
+  <button type="button" class="small edit" id="addAction">+ Action</button>
+
+  <h3>Sponsors</h3>
+  <div class="trio">
+    <div class="field"><label for="spCount">Count</label><input id="spCount" inputmode="numeric"></div>
+    <div class="field"><label for="spTarget">Target</label><input id="spTarget" inputmode="numeric"></div>
+    <div class="field"><label for="spAmount">Amount each</label><input id="spAmount" inputmode="decimal"></div>
+  </div>
+
+  <div class="actions edit">
+    <button type="submit" class="go" id="save" disabled>Save</button>
+    <span class="msg" id="saveMsg" role="status"></span>
+  </div>
+</form>
+
+<div class="grid" id="grid"></div>
+
+<script src="/masjid.js"></script>
+<script src="dashboard.js"></script>
+<script>
+  const SIMPLE = ["title", "goal", "raised", "iban", "donateUrl"];
+  // Only what was changed here is sent, so gifts added meanwhile (or elsewhere) are never overwritten
+  const touched = new Set();
+  let data = null, sheet = false, busy = false;
+  const num = (n) => (n ? String(n) : "");
+
+  // ---------- rows ----------
+  const COLUMNS = {
+    milestones: [["label", "Name", { maxLength: 40 }], ["target", "Amount", { inputMode: "decimal" }], ["raised", "Collected", { inputMode: "decimal" }], ["focus", "Focus", { type: "radio", name: "focus" }]],
+    actionRows: [["title", "Title", { maxLength: 40 }], ["text", "Text", { maxLength: 80 }], ["count", "Count", { inputMode: "numeric" }], ["target", "Target", { inputMode: "numeric" }], ["complete", "Done", { type: "checkbox" }]],
+  };
+  const keyOf = (box) => (box === "milestones" ? "milestones" : "actions");
+  function addRow(box, item) {
+    const row = document.createElement("div"); row.className = "row item"; row.dataset.id = item.id || "";
+    for (const [k, label, props] of COLUMNS[box]) {
+      const i = document.createElement("input");
+      Object.assign(i, props);
+      i.dataset.k = k; i.setAttribute("aria-label", label);
+      if (props.type === "checkbox") i.checked = !!item[k];
+      else if (props.type === "radio") i.checked = !!item.label && data.focus === item.label;
+      else i.value = typeof item[k] === "number" ? num(item[k]) : item[k] || "";
+      row.append(i);
+    }
+    const x = document.createElement("button");
+    x.type = "button"; x.className = "small edit"; x.textContent = "Remove";
+    x.onclick = () => { touched.add(keyOf(box)); if (box === "milestones" && row.querySelector('[type="radio"]').checked) { $("noFocus").checked = true; touched.add("focus"); } row.remove(); say("saveMsg", ""); };
+    row.append(x);
+    $(box).append(row);
+  }
+  function fillRows(box, items) {
+    const head = document.createElement("div"); head.className = "row head";
+    for (const [, label] of COLUMNS[box]) head.append(Object.assign(document.createElement("span"), { textContent: label }));
+    $(box).replaceChildren(head);
+    for (const item of items) addRow(box, item);
+  }
+  const readRows = (box) => [...$(box).querySelectorAll(".item")].map((row) => {
+    const o = row.dataset.id ? { id: row.dataset.id } : {};
+    for (const i of row.querySelectorAll("input")) if (i.type !== "radio") o[i.dataset.k] = i.type === "checkbox" ? i.checked : i.value.trim();
+    return o;
+  }).filter((o) => o.label || o.title || o.target || o.count || o.raised || o.text); // an untouched new row is not a row
+  const focusName = () => { const r = document.querySelector('#milestones input[type="radio"]:checked'); return r ? r.closest(".item").querySelector('[data-k="label"]').value.trim() : ""; };
+
+  for (const [button, box] of [["addMilestone", "milestones"], ["addAction", "actionRows"]]) $(button).onclick = () => { addRow(box, {}); $(box).lastChild.querySelector("input").focus(); };
+
+  // ---------- numbers in ----------
+  const shown = {};
+  function once(key, value, fill) {
+    const s = JSON.stringify(value);
+    if (!touched.has(key) && shown[key] !== s) { shown[key] = s; fill(); }
+  }
+  function fill(d) {
+    data = d; sheet = d.source === "sheet";
+    $("heading").textContent = sheet ? "From the sheet" : "Numbers";
+    $("dataError").textContent = d.error || "";
+    for (const k of SIMPLE) if (!touched.has(k)) $(k).value = typeof d[k] === "number" ? num(d[k]) : d[k];
+    once("milestones", [d.milestones.map((m) => [m.label, m.target, m.raised]), d.focus], () => { fillRows("milestones", d.milestones); $("noFocus").checked = !d.focus; });
+    once("actions", d.actions, () => fillRows("actionRows", d.actions));
+    const s = d.sponsors || {};
+    if (!touched.has("sponsors")) { $("spCount").value = num(s.count); $("spTarget").value = num(s.target); $("spAmount").value = num(s.amount); }
+    for (const i of $("form").querySelectorAll("input")) { i.disabled = sheet; }
+    for (const el of $("form").querySelectorAll(".edit")) el.hidden = sheet;
+    $("save").disabled = $("addGift").disabled = sheet || busy;
+  }
+
+  async function load() {
+    const d = await getJson("/api/fundraiser", undefined, true);
+    if (!Array.isArray(d.milestones)) throw new Error(d.error || "Server error");
+    if (!busy) fill(d);
+  }
+  async function poll() {
+    try { await load(); if ($("dataError").textContent === "No connection") $("dataError").textContent = ""; }
+    catch (e) { $("dataError").textContent = e.message; }
+    setTimeout(poll, 3000);
+  }
+
+  // ---------- changes ----------
+  const sectionOf = (el) => (SIMPLE.includes(el.id) ? el.id : el.name === "focus" ? "focus" : el.closest("#milestones") ? "milestones" : el.closest("#actionRows") ? "actions" : /^sp/.test(el.id) ? "sponsors" : null);
+  function changed(e) {
+    const k = sectionOf(e.target);
+    if (!k) return;
+    touched.add(k); say("saveMsg", "");
+    // the focus is a name: renaming the focused milestone renames the focus too
+    if (k === "milestones" && e.target.closest(".item").querySelector('[type="radio"]').checked) touched.add("focus");
+  }
+  $("form").addEventListener("input", changed);
+  $("form").addEventListener("change", changed);
+
+  async function send(body, msg, done) {
+    busy = true; $("save").disabled = $("addGift").disabled = true; say(msg, "Saving…");
+    try {
+      const d = await getJson("/api/fundraiser", body);
+      done();
+      fill(d);
+      say(msg, "Saved");
+    } catch (e) { say(msg, "Not saved: " + e.message, true); }
+    busy = false; $("save").disabled = $("addGift").disabled = sheet;
+  }
+
+  $("form").onsubmit = (e) => {
+    e.preventDefault();
+    // Before the numbers are in, the empty fields could wipe what is saved
+    if (!data) return say("saveMsg", "Not saved: not loaded yet", true);
+    if (sheet || busy || !touched.size) return;
+    const body = {};
+    for (const k of touched) {
+      if (SIMPLE.includes(k)) body[k] = $(k).value.trim();
+      else if (k === "milestones") body.milestones = readRows("milestones");
+      else if (k === "actions") body.actions = readRows("actionRows");
+      else if (k === "focus") body.focus = focusName();
+      else body.sponsors = { count: $("spCount").value, target: $("spTarget").value, amount: $("spAmount").value };
+    }
+    // a renamed or removed focus must go along with the milestones
+    if (body.milestones && data.focus && body.focus === undefined && !body.milestones.some((m) => m.label === data.focus)) body.focus = "";
+    send(body, "saveMsg", () => { for (const k of Object.keys(body)) { touched.delete(k); delete shown[k]; } if (body.focus !== undefined) delete shown.milestones; });
+  };
+
+  function addGift() {
+    const amount = $("gift").value.trim();
+    if (!data || sheet || busy || !amount) return;
+    if (touched.has("raised")) return say("giftMsg", "Save first", true);
+    send({ add: amount }, "giftMsg", () => { $("gift").value = ""; });
+  }
+  $("addGift").onclick = addGift;
+  // Enter in the gift field adds the gift; it does not save the form
+  $("gift").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); addGift(); } });
+  $("gift").addEventListener("input", () => say("giftMsg", ""));
+
+  previews($("grid"), [["Overlay", "fundraiser.html", "over"]]);
+  if (MASJID.ownOverlay) $("form").hidden = true; // an own overlay gets its numbers itself
+  poll();
+</script>
+</body>
+</html>

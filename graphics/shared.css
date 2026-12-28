@@ -1,0 +1,44 @@
+/* What all screens share */
+@font-face { font-family: Fustat; font-weight: 200 800; src: url(assets/fonts/fustat-latin-wght-normal.woff2) format("woff2"); unicode-range: U+00??, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2190-2199, U+2212; }
+@font-face { font-family: Fustat; font-weight: 200 800; src: url(assets/fonts/fustat-latin-ext-wght-normal.woff2) format("woff2"); unicode-range: U+0100-02AF, U+1E??, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: Naskh; font-weight: 400; src: url(assets/fonts/noto-naskh-arabic-arabic-400-normal.woff2) format("woff2"); }
+@font-face { font-family: Naskh; font-weight: 500; src: url(assets/fonts/noto-naskh-arabic-arabic-500-normal.woff2) format("woff2"); }
+@font-face { font-family: Naskh; font-weight: 600; src: url(assets/fonts/noto-naskh-arabic-arabic-600-normal.woff2) format("woff2"); }
+@font-face { font-family: Naskh; font-weight: 700; src: url(assets/fonts/noto-naskh-arabic-arabic-700-normal.woff2) format("woff2"); }
+@font-face { font-family: Amiri; font-weight: 400; src: url(assets/fonts/amiri-arabic-400-normal.woff2) format("woff2"); }
+@font-face { font-family: Amiri; font-weight: 700; src: url(assets/fonts/amiri-arabic-700-normal.woff2) format("woff2"); }
+
+/* The colours, fonts, corners and pattern come from /theme.css, made from masjid.json (theme.js) */
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; }
+/* positioned, so everything on the page lays out against 1920 x 1080 and never against a smaller browser window */
+body { position: relative; }
+body { font-family: var(--sans); -webkit-font-smoothing: antialiased; text-rendering: geometricPrecision; }
+[lang="ar"], .ar { font-family: var(--ar); direction: rtl; }
+.hidden { display: none !important; }
+
+/*
+ * Bilingual house rule (same on every graphic):
+ *  - Own language on the left (class nl), Arabic on the right, with a | between them:
+ *      <span class="duo"><span class="nl">Friday sermon</span><i class="bar"></i><span class="ar" lang="ar">خطبة الجمعة</span></span>
+ *  - Own language in the text colour, Arabic in the accent colour.
+ *  - A pair too long for one row is stacked, centred: own language above, Arabic below.
+ * Put class "light" on anything with a light background.
+ */
+:root { --nl-color: var(--paper); --ar-color: var(--accent); }
+.light { --nl-color: var(--ink); --ar-color: var(--accent-dark); }
+.duo { display: inline-flex; align-items: center; justify-content: center; gap: .55em; white-space: nowrap; }
+.duo > .nl { color: var(--nl-color); }
+.duo > .ar { color: var(--ar-color); letter-spacing: 0; text-transform: none; font-size: 1.15em; line-height: 1.2; }
+.duo > .bar { flex: none; width: 4px; height: 1.05em; background: var(--bar-color, var(--accent)); border-radius: 2px; }
+.light { --bar-color: var(--accent-strong); }
+/* too long for one row: own language on top, Arabic under it, no bar (LIVE.duo with maxWidth) */
+.duo.stacked { flex-direction: column; gap: .1em; white-space: normal; }
+.duo.stacked > .bar { display: none; }
+.duo.stacked > .nl, .duo.stacked > .ar { max-width: 100%; }
+
+/* Transparent pages (title bar) get a checkerboard in ?preview mode */
+body.preview-transparent {
+  background: repeating-conic-gradient(#3a3a3a 0 25%, #2c2c2c 0 50%) 0 0 / 40px 40px;
+}

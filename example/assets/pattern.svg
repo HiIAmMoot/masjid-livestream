@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="432" height="432">
+  <!-- eight-point stars that touch in the middle of each edge, so the tile repeats without a seam -->
+  <g fill="none" stroke="#d9bc7c" stroke-width="1.100" stroke-linejoin="round">
+    <path d="M50 0 100 50 50 100 0 50zM14.645 14.645H85.355V85.355H14.645z"/>
+    <path d="M0 0 14.645 14.645M100 0 85.355 14.645M100 100 85.355 85.355M0 100 14.645 85.355"/>
+    <path d="M50 29.289 70.711 50 50 70.711 29.289 50zM35.355 35.355H64.645V64.645H35.355z"/>
+  </g>
+</svg>

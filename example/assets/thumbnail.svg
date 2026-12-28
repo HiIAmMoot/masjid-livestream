@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <!-- calm arches with warm light; quiet enough for any colour set -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2b3340"/><stop offset="1" stop-color="#151a22"/></linearGradient>
+    <linearGradient id="light" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4dfae"/><stop offset="1" stop-color="#8d6f45"/></linearGradient>
+    <radialGradient id="glow" cx=".72" cy=".55" r=".5"><stop offset="0" stop-color="#d9b877" stop-opacity=".45"/><stop offset="1" stop-color="#d9b877" stop-opacity="0"/></radialGradient>
+  </defs>
+  <path fill="url(#bg)" d="M0 0h1280v720H0z"/>
+  <path fill="url(#glow)" d="M0 0h1280v720H0z"/>
+  <path fill="#3a4350" opacity=".55" d="M640 720V330c0-110 90-150 130-190 20-20 30-45 30-70 0 25 10 50 30 70 40 40 130 80 130 190v390zM1000 720V390c0-90 70-120 105-155 18-18 25-35 25-55 0 20 7 37 25 55 35 35 105 65 105 155v330z"/>
+  <path fill="url(#light)" opacity=".8" d="M730 720V370c0-60 45-90 70-125 25 35 70 65 70 125v350z"/>
+  <path fill="url(#light)" opacity=".45" d="M1080 720V420c0-42 32-63 50-88 18 25 50 46 50 88v300z"/>
+  <path fill="#10141b" opacity=".6" d="M0 650h1280v70H0z"/>
+</svg>

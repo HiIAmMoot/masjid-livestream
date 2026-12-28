@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Livestream</title>
+<link rel="stylesheet" href="/theme.css">
+<link rel="stylesheet" href="shared.css">
+<link rel="stylesheet" href="dashboard.css">
+<style>
+  .kinds { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
+  .kinds button { font: inherit; font-weight: 700; font-size: 15px; padding: 10px 20px; border-radius: 99px; border: 1.5px solid #cfc8b6; background: #fff; color: var(--ink); cursor: pointer; }
+  .kinds button[aria-pressed="true"] { background: var(--main); border-color: var(--main); color: var(--paper); }
+  .kinds .onair { font-size: 11px; letter-spacing: .1em; margin-left: 8px; opacity: .75; }
+  .when { display: flex; gap: 18px 32px; flex-wrap: wrap; margin-bottom: 18px; }
+  .when input { width: 190px; }
+  .hint { min-height: 34px; margin-top: 6px; display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--muted); }
+  .hint .txt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hint .txt b { color: var(--ink); font-weight: 600; }
+  .hint .txt b[dir="rtl"] { font-family: var(--ar); font-size: 16px; }
+  .hint button { font: inherit; font-size: 13px; font-weight: 700; border-radius: 8px; padding: 6px 12px; cursor: pointer; border: 1.5px solid var(--action); background: #fff; color: var(--action); }
+  .panel dl { display: grid; grid-template-columns: max-content 1fr; gap: 8px 18px; margin-bottom: 14px; }
+  .panel dt { font-weight: 600; color: var(--muted); }
+  .panel dd { min-width: 0; overflow-wrap: anywhere; }
+  .panel select { font: inherit; max-width: 100%; padding: 8px 10px; margin-bottom: 14px; border: 1.5px solid #cfc8b6; border-radius: 10px; background: #fff; color: var(--ink); }
+</style>
+</head>
+<body>
+<nav class="top"><b id="name"></b><a href="/" aria-current="page">Livestream</a><a href="fundraiser-edit.html">Fundraiser</a><a href="looks.html">Looks</a><a id="control" target="_blank">Control</a></nav>
+
+<form id="form" class="panel" autocomplete="off">
+  <div class="kinds" id="kinds"></div>
+  <div class="when" id="when">
+    <div class="field"><label for="date">Date</label><input id="date" type="date"></div>
+    <div class="field"><label for="time">Start</label><input id="time" type="time"></div>
+    <div class="field" id="nightField"><label for="night">Night</label><input id="night" type="number" min="1" max="30"></div>
+    <div class="field" id="pickField"><label for="pick">Which</label><select id="pick"></select></div>
+  </div>
+  <div class="pairs">
+    <div class="field"><label for="titleNl">Topic <small class="own"></small></label><input id="titleNl" maxlength="70"><div class="hint" data-for="titleNl"></div></div>
+    <div class="field"><label for="titleAr">Topic <small>(Arabic)</small></label><input id="titleAr" maxlength="60" dir="rtl"><div class="hint" data-for="titleAr"></div></div>
+    <div class="field"><label for="speakerNl">Speaker <small class="own"></small></label><input id="speakerNl" maxlength="40"><div class="hint" data-for="speakerNl"></div></div>
+    <div class="field"><label for="speakerAr">Speaker <small>(Arabic)</small></label><input id="speakerAr" maxlength="40" dir="rtl"><div class="hint" data-for="speakerAr"></div></div>
+  </div>
+  <details class="adv">
+    <summary>Thumbnail</summary>
+    <div class="choices">
+      <label><input type="radio" name="thumbMode" value="auto" checked> Default</label>
+      <label><input type="radio" name="thumbMode" value="base"> Own photo with text</label>
+      <label><input type="radio" name="thumbMode" value="custom"> Own thumbnail</label>
+    </div>
+    <div class="field" id="thumbField" hidden><label for="thumbFile">Image <small>1280 × 720</small></label><input type="file" id="thumbFile" accept="image/png,image/jpeg,image/webp"></div>
+  </details>
+  <div class="actions">
+    <label><input type="checkbox" id="showTitle" checked> Show title</label>
+    <button type="submit" class="go">Update</button>
+    <span class="msg" id="saveMsg" role="status"></span>
+    <span class="right">Jumuah <b id="jt">…</b></span>
+  </div>
+</form>
+
+<section class="panel">
+  <h2>YouTube <button type="button" class="small" id="ytReload">Refresh</button></h2>
+  <select id="ytPick" aria-label="Broadcast" hidden></select>
+  <dl id="ytInfo" hidden>
+    <dt>Current title</dt><dd id="ytNow" dir="ltr"></dd>
+    <dt>New title</dt><dd id="ytNew" dir="ltr"></dd>
+    <dt>Link</dt><dd><a id="ytLink" target="_blank" rel="noopener"></a></dd>
+  </dl>
+  <button type="button" class="go" id="ytSet" hidden disabled>Put on YouTube</button><span class="msg" id="ytMsg" role="status"></span>
+</section>
+
+<div class="grid" id="grid"></div>
+
+<script src="/masjid.js"></script>
+<script src="dashboard.js"></script>
+<script>
+  const TEXTS = ["titleNl", "titleAr", "speakerNl", "speakerAr"], WHEN = ["date", "time", "night"];
+  for (const el of document.querySelectorAll(".own")) el.textContent = `(${MASJID.languageName})`;
+
+  // ---------- translation suggestions ----------
+  // The other language is never filled in by itself: a button takes the suggestion over.
+  const PAIRS = { titleNl: ["titleAr", "nl", "topic"], titleAr: ["titleNl", "ar", "topic"], speakerNl: ["speakerAr", "nl", "speaker"], speakerAr: ["speakerNl", "ar", "speaker"] };
+  const asked = {};
+  function hint(target, html) { document.querySelector(`.hint[data-for="${target}"]`).innerHTML = html; }
+  async function suggestFrom(src) {
+    const [target, from, kind] = PAIRS[src], text = $(src).value.trim();
+    if (!text || asked[src] === text) return;
+    asked[src] = text;
+    hint(target, `<span class="txt">Translating…</span>`);
+    let r;
+    try { r = await getJson("/api/suggest", { text, from, kind }, true); } catch (e) { r = { error: e.message }; }
+    if ($(src).value.trim() !== text) return; // changed meanwhile
+    if (!r.suggestion) { delete asked[src]; return hint(target, `<span class="txt">No suggestion (${esc(r.error || "unknown")})</span>`); }
+    if (r.suggestion === $(target).value.trim()) return hint(target, `<span class="txt">Matches the suggestion.</span>`);
+    hint(target, `<span class="txt">Suggestion: <b${target.endsWith("Ar") ? ' dir="rtl"' : ""}>${esc(r.suggestion)}</b></span><button type="button">Use</button>`);
+    document.querySelector(`.hint[data-for="${target}"] button`).onclick = () => {
+      const letters = [...r.suggestion], max = $(target).maxLength;
+      $(target).value = letters.slice(0, max).join("");
+      if (letters.length > max) warnCut($(target), letters.length); else $(target).dispatchEvent(new Event("input"));
+      hint(target, ""); $(target).focus(); render();
+    };
+  }
+  for (const src of Object.keys(PAIRS)) $(src).addEventListener("change", () => suggestFrom(src));
+
+  // ---------- previews ----------
+  let kind = null, saved = null, onAir = null, KINDS = {}, loading = false, loadAsk = 0;
+  const touched = new Set();
+  const pages = () => [["Intro", "intro.html", ""], ["No camera", "no-camera.html?mic=demo", ""], ["Title bar", "title-bar.html", "over"], ["Outro", "outro.html", ""],
+    ...(kind === "fundraiser" ? [["Donations", "fundraiser.html", "over"]] : []), ["Thumbnail", "thumbnail.html", "thumb"]];
+  let thumbUrl = null;
+  const thumbMode = () => document.querySelector('input[name="thumbMode"]:checked').value;
+  for (const r of document.querySelectorAll('input[name="thumbMode"]')) r.onchange = () => { $("thumbField").hidden = thumbMode() === "auto"; render(); };
+  $("thumbFile").onchange = () => { if (thumbUrl) URL.revokeObjectURL(thumbUrl); const f = $("thumbFile").files[0]; thumbUrl = f ? URL.createObjectURL(f) : null; render(); };
+  function render() {
+    if (!kind) return;
+    const f = formContent(), q = new URLSearchParams({ kind });
+    for (const k of TEXTS) q.set(k, f[k]);
+    q.set("showTitle", f.showTitle ? "1" : "0");
+    if (kind !== "jumuah") for (const k of WHEN) if (f[k]) q.set(k, f[k]);
+    if (thumbUrl && thumbMode() === "base") q.set("thumbBase", thumbUrl);
+    if (thumbUrl && thumbMode() === "custom") q.set("thumbCustom", thumbUrl);
+    previews($("grid"), pages().map(([name, url, cls]) => [name, url + (url.includes("?") ? "&" : "?") + q, cls]));
+  }
+
+  // ---------- form ----------
+  const formContent = () => ({ kind, ...Object.fromEntries([...TEXTS, ...WHEN].map((k) => [k, $(k).value.trim()])), showTitle: $("showTitle").checked });
+  const keys = () => [...TEXTS, "showTitle", ...(kind === "jumuah" ? [] : ["date", "time", ...(KINDS[kind].night ? ["night"] : [])])];
+  const dirty = () => { const f = formContent(); return !saved || keys().some((k) => String(f[k]) !== String(saved[k] ?? "")); };
+  for (const k of [...TEXTS, ...WHEN, "showTitle"]) $(k).addEventListener("input", () => { if (loading) return; touched.add(k); say("saveMsg", ""); showYt(); });
+  for (const k of WHEN) $(k).addEventListener("change", render);
+  $("pick").onchange = () => {
+    const t = KINDS[kind].titles[$("pick").value];
+    if (t) { [$("titleNl").value, $("titleAr").value] = t; for (const k of ["titleNl", "titleAr"]) $(k).dispatchEvent(new Event("input")); render(); }
+  };
+
+  function showKinds() {
+    $("kinds").replaceChildren(...Object.entries(KINDS).map(([k, { name }]) => {
+      const b = document.createElement("button"); b.type = "button"; b.textContent = name; b.setAttribute("aria-pressed", k === kind);
+      if (k === onAir) b.insertAdjacentHTML("beforeend", '<span class="onair">CURRENT</span>');
+      b.onclick = () => { if (k !== kind && (!touched.size || confirm("Leave without updating?"))) { touched.clear(); saved = null; load(k); } };
+      return b;
+    }));
+    $("when").hidden = kind === "jumuah";
+    $("nightField").hidden = !KINDS[kind].night;
+    $("pickField").hidden = !KINDS[kind].titles;
+    if (KINDS[kind].titles) $("pick").replaceChildren(new Option("", ""), ...KINDS[kind].titles.map(([nl], i) => new Option(nl, i)));
+  }
+
+  async function load(want) {
+    const n = ++loadAsk;
+    let s, now;
+    try { now = await getJson("/api/state"); s = want && want !== now.kind ? await getJson("/api/state?kind=" + want) : now; }
+    catch { $("jt").textContent = "no server"; return setTimeout(() => n === loadAsk && load(want), 3000); }
+    if (n !== loadAsk) return;
+    KINDS = s.kinds; onAir = now.kind;
+    if (kind !== s.kind) touched.clear();
+    kind = s.kind;
+    $("jt").textContent = s.times.jumuah || "not found";
+    fill(s);
+    showKinds();
+    render(); loadYt();
+  }
+  function fill(s) {
+    saved = s;
+    loading = true; // the counters listen to "input" too
+    for (const k of [...TEXTS, ...WHEN]) if (!touched.has(k)) { $(k).value = s[k] ?? ""; $(k).dispatchEvent(new Event("input")); }
+    if (!touched.has("showTitle")) $("showTitle").checked = s.showTitle;
+    loading = false;
+  }
+
+  $("form").onsubmit = async (e) => {
+    e.preventDefault();
+    render();
+    // Before the saved values are in, empty fields could wipe a saved title
+    if (!saved) return say("saveMsg", "Not saved: not loaded yet", true);
+    say("saveMsg", "Saving…");
+    const sent = formContent();
+    try {
+      const s = await getJson("/api/content", sent);
+      if (kind !== sent.kind) return;
+      const now = formContent();
+      for (const k of [...touched]) if (String(now[k]) === String(sent[k])) touched.delete(k); // changed while saving: stays
+      fill(s);
+      onAir = (await getJson("/api/state")).kind;
+      showKinds();
+      say("saveMsg", dirty() ? "" : "Saved"); say("ytMsg", "");
+      loadYt();
+    } catch (err) { say("saveMsg", "Not saved: " + err.message, true); showYt(); }
+  };
+
+  // ---------- YouTube ----------
+  // Nothing goes to YouTube without a click on the button. With more than one broadcast the user picks; we never guess.
+  let yt = null, picked = null, ytAsk = 0, sending = false;
+  const broadcast = () => yt && (yt.broadcasts.length === 1 ? yt.broadcasts[0] : yt.broadcasts.find((b) => b.id === picked));
+  async function loadYt() {
+    const n = ++ytAsk;
+    yt = null; showYt("Loading…");
+    let r, error;
+    try { r = await getJson("/api/youtube?kind=" + (kind || "")); } catch (e) { error = e.message; }
+    if (n !== ytAsk) return; // a newer question is on its way
+    if (error) return showYt(error, true);
+    yt = r;
+    if (saved && saved.kind === yt.kind && saved.date !== yt.date) { saved = null; return load(kind); } // another day since this page was opened
+    if (!yt.broadcasts.some((b) => b.id === picked)) picked = null;
+    showYt(yt.broadcasts.length ? "" : "No planned broadcast");
+  }
+  function showYt(text, bad) {
+    if (text !== undefined) say("ytMsg", text, bad);
+    const b = broadcast(), many = !!yt && yt.broadcasts.length > 1, other = !!yt && yt.kind !== kind;
+    $("ytPick").hidden = !many;
+    if (many) {
+      const when = (x) => x.status === "live" ? "Live now" : x.start ? new Date(x.start).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "Planned";
+      $("ytPick").replaceChildren(new Option("Pick a broadcast", ""), ...yt.broadcasts.map((x) => new Option(`${when(x)}: ${x.title}`, x.id)));
+      $("ytPick").value = picked || "";
+    }
+    $("ytInfo").hidden = $("ytSet").hidden = !b;
+    if (!b) return;
+    $("ytNow").textContent = b.title;
+    $("ytNew").textContent = dirty() || other ? "Update first" : yt.newTitle;
+    $("ytLink").textContent = $("ytLink").href = b.link;
+    $("ytSet").disabled = sending || dirty() || other || b.title === yt.newTitle;
+  }
+  $("ytPick").onchange = () => { picked = $("ytPick").value || null; showYt(""); };
+  $("ytReload").onclick = () => loadYt();
+  $("ytSet").onclick = async () => {
+    const b = broadcast(), title = yt.newTitle;
+    sending = true; showYt("Working…");
+    let error;
+    try { b.title = (await getJson("/api/youtube", { kind: yt.kind, id: b.id, title, currentTitle: b.title })).title; } catch (e) { error = e.message; }
+    sending = false;
+    if (error) await loadYt(); // show what is really on YouTube now
+    showYt(error || (b.title === title ? "On YouTube" : "YouTube changed the title"), !!error);
+  };
+
+  load();
+</script>
+</body>
+</html>

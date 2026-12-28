@@ -1,0 +1,22 @@
+{
+  "name": "masjid-livestream",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Screens, dashboard and studio control for masjid livestreams, with vMix or OBS",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "scripts": {
+    "start": "node agent/start.js",
+    "server": "node server/server.js",
+    "agent": "node agent/agent.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "pngjs": "^5.0.0"
+  }
+}

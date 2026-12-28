@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>No camera: title and speaker</title>
+<link rel="stylesheet" href="/theme.css" id="theme">
+<link rel="stylesheet" href="shared.css">
+<style>
+  body { background: var(--paper); color: var(--ink); position: relative; --nl-color: var(--ink); --ar-color: var(--accent-dark); }
+  body::before { /* pattern in the corners only */
+    content: ""; position: absolute; inset: 0;
+    background: var(--pattern) center / var(--pattern-size);
+    filter: brightness(.55) sepia(.4);
+    opacity: .13;
+    -webkit-mask-image: radial-gradient(ellipse 60% 70% at 50% 50%, transparent 55%, #000 100%);
+  }
+  .frame { position: absolute; inset: 56px; border: 1.5px solid rgba(var(--accent-dark-rgb),.35); border-radius: calc(36px * var(--corners)); }
+  .frame::after { content: ""; position: absolute; inset: 12px; border: 1px solid rgba(var(--accent-dark-rgb),.18); border-radius: calc(28px * var(--corners)); }
+
+  .center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 220px; }
+  /* logo with the radial microphone effect around it (canvas behind the logo) */
+  .mark { position: relative; width: 190px; height: 190px; margin-bottom: 96px; display: grid; place-items: center; }
+  .mark canvas { position: absolute; left: 50%; top: 50%; width: 400px; height: 400px; margin: -200px 0 0 -200px; }
+  .logo { position: relative; height: 170px; max-width: 188px; object-fit: contain; }
+  .kicker { font-size: 26px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; display: flex; align-items: center; gap: 30px; }
+  .kicker::before, .kicker::after { content: ""; width: 80px; height: 1.5px; background: var(--accent-strong); }
+  .title-nl { margin-top: 56px; font-size: 76px; font-weight: 700; letter-spacing: -.015em; color: var(--nl-color); width: 100%; max-width: 1480px; line-height: 1.1; max-height: 3.35em; overflow: hidden; }
+  .title-ar { margin-top: 14px; font-family: var(--ar-display); font-size: 104px; line-height: 1.45; color: var(--ar-color); width: 100%; max-width: 1480px; max-height: 2.95em; overflow: hidden; }
+  .speaker { margin-top: 56px; background: var(--main); border-radius: 999px; padding: 18px 44px; font-size: 34px; font-weight: 600; --nl-color: var(--paper); --ar-color: var(--accent); }
+  .notitle .speaker { margin-top: 40px; font-size: 44px; padding: 24px 56px; }
+  .date { margin-top: 28px; font-size: 26px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="frame"></div>
+<div class="center" id="center">
+  <div class="mark"><canvas id="viz" width="400" height="400"></canvas><img class="logo" src="/assets/emblem" alt="" data-image="emblem"></div>
+  <div class="kicker"><span class="duo" data-label="*Kicker"><span class="nl"></span><i class="bar"></i><span class="ar" lang="ar"></span></span></div>
+  <div class="title-nl" id="titleNl"></div>
+  <div class="title-ar" id="titleAr" lang="ar"></div>
+  <div class="duo speaker" id="speaker"><span class="nl"></span><i class="bar"></i><span class="ar" lang="ar"></span></div>
+  <div class="date" id="date"></div>
+</div>
+<script src="/masjid.js"></script>
+<script src="state.js"></script>
+<script src="mic.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  LIVE.onState((s) => {
+    const has = LIVE.fmt.hasTitle(s);
+    $("center").classList.toggle("notitle", !has);
+    $("titleAr").textContent = has ? (s.titleAr || "") : "";
+    $("titleNl").textContent = has ? (s.titleNl || "") : "";
+    $("titleAr").classList.toggle("hidden", !$("titleAr").textContent);
+    $("titleNl").classList.toggle("hidden", !$("titleNl").textContent);
+    LIVE.duo($("speaker"), s.speakerNl, s.speakerAr, $("center").clientWidth - 440); // .center has 220px padding on both sides
+    $("date").textContent = has ? "" : LIVE.fmt.date(s.date);
+    // Text size by length (max 70 / 60 characters): never more than 3 / 2 lines
+    LIVE.scale($("titleNl"), [[30, 76], [50, 64], [70, 54]], 40);
+    LIVE.scale($("titleAr"), [[20, 104], [40, 84], [60, 68]], 48);
+  });
+
+  // ---------- radial microphone effect ----------
+  // A ring of bars around the logo that moves with the voice (level from
+  // mic.js: the microphone in the studio), soft ripples on emphasis, and a slow breathing
+  // when nobody speaks. Mirrored left/right so it stays calm and balanced.
+  const cv = $("viz"), g = cv.getContext("2d");
+  const C = 200, R = 122, BARS = 36;
+  let COLOR = "0,0,0";
+  LIVE.onState(() => { COLOR = getComputedStyle(document.documentElement).getPropertyValue("--accent-strong-rgb").trim() || COLOR; });
+  const ripples = [];
+  let prev = 0;
+  LIVE.mic((L, src) => {
+    const t = performance.now() / 1000;
+    g.clearRect(0, 0, 400, 400);
+
+    // ripples: a new one when the level jumps up while speaking
+    if (L > .3 && L - prev > .06 && (!ripples.length || t - ripples[ripples.length - 1].t > .45)) ripples.push({ t, a: L });
+    prev = L;
+    for (let i = ripples.length - 1; i >= 0; i--) {
+      const k = (t - ripples[i].t) / 1.6;
+      if (k >= 1) { ripples.splice(i, 1); continue; }
+      g.beginPath();
+      g.arc(C, C, R + 6 + k * 70, 0, Math.PI * 2);
+      g.strokeStyle = `rgba(${COLOR},${(1 - k) * .45 * ripples[i].a})`;
+      g.lineWidth = 2.5 * (1 - k) + .5;
+      g.stroke();
+    }
+
+    // base ring
+    const breathe = .5 + .5 * Math.sin(t * 1.1);
+    g.beginPath();
+    g.arc(C, C, R, 0, Math.PI * 2);
+    g.strokeStyle = `rgba(${COLOR},${.22 + .1 * breathe + .4 * L})`;
+    g.lineWidth = 1.5 + L * 1.5;
+    g.stroke();
+
+    // bars: half a circle computed, mirrored to the other half
+    g.lineCap = "round";
+    g.lineWidth = 4;
+    for (let i = 0; i < BARS; i++) {
+      // calm per-bar movement, so the ring looks like a voice, not a block
+      const n = .45 + .55 * Math.abs(Math.sin(i * 1.7 + t * 3.1) * Math.cos(i * .9 - t * 2.3));
+      const alpha = .3 + .6 * Math.min(1, L * 1.4) * n + .1 * breathe;
+      g.strokeStyle = `rgba(${COLOR},${alpha})`;
+      for (const side of [1, -1]) {
+        const a = -Math.PI / 2 + side * (i + .5) * (Math.PI / BARS);
+        const x = Math.cos(a), y = Math.sin(a);
+        // shorter towards the bottom, so the bars never reach the kicker text below
+        const len = 3 + breathe * 2 + L * 52 * n * (1 - .55 * Math.max(0, y));
+        g.beginPath();
+        g.moveTo(C + x * (R + 9), C + y * (R + 9));
+        g.lineTo(C + x * (R + 9 + len), C + y * (R + 9 + len));
+        g.stroke();
+      }
+    }
+  });
+</script>
+</body>
+</html>

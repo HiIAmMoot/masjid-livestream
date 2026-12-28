@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="400" height="400">
+  <!-- own navy disc with a gold rim, so it reads on dark and on light -->
+  <circle cx="100" cy="100" r="96" fill="#1d3557" stroke="#c29d52" stroke-width="6"/>
+  <path fill="none" stroke="#c29d52" stroke-width="2.5" stroke-linejoin="round" opacity=".6" d="M100 18 124 42h34v34l24 24-24 24v34h-34l-24 24-24-24H42v-34L18 100l24-24V42h34z"/>
+  <g fill="#e6c987">
+    <path d="M72 122c0-22 16-30 24-38 2-2 4-5 4-8 0 3 2 6 4 8 8 8 24 16 24 38z"/>
+    <path d="M98.500 62h3v16h-3z"/><circle cx="100" cy="60" r="4"/>
+    <path d="M66 126h68v22h-24v-8a10 10 0 0 0-20 0v8H66z"/>
+    <path d="M50 148V92l6-13 6 13v56zM138 148V92l6-13 6 13v56z"/>
+  </g>
+</svg>

@@ -1,0 +1,24 @@
+# The masjid's own folder is not for the public package; a private copy takes this line out
+/masjid/
+
+# Keys and passwords
+/keys/*
+!/keys/.env.example
+.env
+
+# What the system keeps on this PC
+/.content.json*
+/.fundraiser.json*
+/.cache/
+/agent/.state.json*
+/agent/logs/
+
+node_modules/
+venv/
+__pycache__/
+*.log
+*.vmix
+*.gtzip
+*.wav
+*.mp3
+*.mp4
