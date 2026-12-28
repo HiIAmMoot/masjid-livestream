@@ -14,7 +14,8 @@
   .night { left: 64px; top: 56px; padding: 18px 30px 20px; font-size: 32px; font-weight: 700; }
   .donate { position: absolute; left: 64px; top: 152px; width: 200px; background: var(--paper); border-radius: calc(20px * var(--corners)); padding: 18px 18px 14px; text-align: center; box-shadow: 0 14px 34px rgba(var(--main-dark-rgb),.45); }
   .donate img { width: 164px; height: 164px; display: block; }
-  .donate .duo { margin-top: 10px; font-size: 19px; font-weight: 700; }
+  .donate .duo { margin-top: 10px; font-size: 19px; font-weight: 700; flex-direction: column; gap: .1em; }
+  .donate .duo .bar { display: none; }
 
   /* the row at the bottom: reciter, verse, place */
   .side { bottom: 56px; width: 372px; height: 148px; padding: 0 22px 4px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 12px; }
