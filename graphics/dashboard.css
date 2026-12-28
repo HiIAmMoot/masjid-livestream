@@ -2,8 +2,8 @@
 html, body { width: auto; height: auto; overflow: auto; }
 body { background: #e9e5da; color: var(--ink); padding: 24px 32px 48px; font-size: 15px; }
 [hidden] { display: none !important; }
-nav.top { display: flex; align-items: center; gap: 8px; margin-bottom: 22px; }
-nav.top b { font-size: 20px; margin-right: 18px; }
+nav.top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 22px; }
+nav.top b { white-space: nowrap; font-size: 20px; margin-right: 18px; }
 nav.top a { padding: 8px 14px; border-radius: 10px; font-weight: 600; color: var(--ink); text-decoration: none; }
 nav.top a:hover { background: #ddd7c8; }
 nav.top select.language { width: auto; margin-left: auto; font: inherit; font-size: 13px; padding: 6px 8px; border: 1.5px solid #cfc8b6; border-radius: 8px; background: #fff; color: var(--ink); }

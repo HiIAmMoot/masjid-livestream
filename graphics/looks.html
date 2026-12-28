@@ -10,7 +10,7 @@
 <style>
   body { padding: 0 24px 40px; overflow: visible; } /* else the top bar and the previews do not stay in view */
   header { position: sticky; top: 0; z-index: 5; height: 68px; display: flex; align-items: center; gap: 14px; background: #e9e5da; }
-  header nav.top { margin: 0; min-width: 0; flex: 1; }
+  header nav.top { flex-wrap: nowrap; margin: 0; min-width: 0; flex: 1; }
   header nav.top b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   header .msg { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #unsaved { font-weight: 700; font-size: 13px; white-space: nowrap; padding: 6px 12px; border-radius: 99px; background: #fbeedd; color: #8a4a12; border: 1px solid #efc996; }
