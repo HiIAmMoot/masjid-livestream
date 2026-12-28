@@ -4,9 +4,12 @@ const DEFAULT_URL = "http://127.0.0.1:8088/api";
 function createVmix({ url, inputs: names, practice, log }) {
   const base = (process.env.VMIX_API || url || DEFAULT_URL).replace(/\/$/, "");
 
+  let present = null; // the inputs at the last look
   async function call(fn, params = {}) {
     const q = new URLSearchParams({ Function: fn, ...params });
     if (process.env.STUDIO_NO_STREAM && fn === "StartStreaming") return log(`[trial] ${fn} blocked`);
+    // vMix answers OK for an input that is not there, and does nothing
+    if (params.Input && present && !present.has(params.Input)) throw new Error(`${params.Input} is missing in vMix`);
     if (practice) return log(`[practice] vMix ${fn} ${JSON.stringify(params)}`);
     let r;
     try { r = await fetch(`${base}/?${q}`, { signal: AbortSignal.timeout(4e3) }); }
@@ -29,6 +32,7 @@ function createVmix({ url, inputs: names, practice, log }) {
           // vMix reports amplitude, SetVolume takes the slider position: amplitude = (slider/100)^4
           volume: Math.round(100 * Math.pow(parseFloat(attr(a, "volume") || "100") / 100, 0.25)) };
       }
+      present = new Set(Object.keys(inputs));
       // while streaming: <streaming channel1="True" channel2="True">True</streaming>
       const tag = (n) => (xml.match(new RegExp(`<${n}(?:\\s[^>]*)?>([^<]*)</${n}>`)) || [])[1];
       const overlays = [...xml.matchAll(/<overlay number="\d"[^>]*>([^<]+)<\/overlay>/g)].map((m) => byNumber[m[1]]).filter(Boolean);

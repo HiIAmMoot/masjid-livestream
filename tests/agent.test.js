@@ -107,6 +107,13 @@ test.describe("livestreams", { concurrency: 8 }, () => {
     assert.equal((await a.status()).studio.mic, true);
   });
 
+  test("a button for an input that is not in vMix says so", async (t) => {
+    const a = await setup(t, { clock: "2027-01-01T12:00:00", missing: "OUTRO" });
+    assert.match((await a.press("outro")).error, /OUTRO is missing in vMix/);
+    assert.ok(!(await a.press("picture")).error);
+    assert.ok(!(await a.calls()).includes("show OUTRO"));
+  });
+
   test("Taraweeh by itself: no Quran sound, no outro by itself", async (t) => {
     const a = await setup(t, { live: { kind: "taraweeh", date: "2027-02-10", time: "20:15" }, clock: "2027-02-10T20:09:00", automatic: ["taraweeh"] });
     await a.step("picture", "done");
