@@ -31,7 +31,7 @@
     o.links = o.links || MASJID.links;
     o.thumbnail = { base: params.get("thumbBase"), custom: params.get("thumbCustom") };
     // Taraweeh without a topic: the night is the title
-    if (o.night && !o.titleNl && !o.titleAr) [o.titleNl, o.titleAr] = label("night").map((t) => t && `${t} ${o.night}`);
+    if (o.night && !o.titleNl && !o.titleAr) o.nightOnly = true, [o.titleNl, o.titleAr] = label("night").map((t) => t && `${t} ${o.night}`);
     return clip(o);
   }
 

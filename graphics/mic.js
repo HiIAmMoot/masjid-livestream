@@ -22,6 +22,7 @@
       es.onmessage = (e) => {
         const d = JSON.parse(e.data);
         source = d.source;
+        if (LIVE.verses !== !!d.verses) { LIVE.verses = !!d.verses; dispatchEvent(new Event("verses")); }
         target = typeof d.level === "number" ? d.level : 0;
       };
     } catch { /* no server: stays 0 */ }

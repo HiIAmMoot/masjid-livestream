@@ -113,7 +113,8 @@ Seconds per kind of livestream; one that is not named stays as close to live as 
 - **vMix** cannot change the delay of a sound from outside. So add the microphone a second time with the name MIC-DELAYED and give it, in its settings, the delay of `taraweeh` plus `camera` (2.25 seconds here). MIC keeps only `camera`. The control page picks the right one.
 - **OBS** needs nothing extra.
 
-Without the cameras or MIC-DELAYED nothing runs behind, and the control page says so.
+**No camera?** Leave `cameras` out and keep NO-CAMERA as the picture: only the sound runs behind. That screen makes room by itself when the verses are over it.
+When another picture is used without `cameras`, or without MIC-DELAYED, nothing runs behind and the control page says so.
 
 ## A lecture and then Taraweeh
 

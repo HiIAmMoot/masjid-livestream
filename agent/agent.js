@@ -125,6 +125,8 @@ async function bar(name, on) { if (on) await overlaysOut(name); await act("overl
 // ---------- how far the stream runs behind ----------
 // now: seconds that are set in the studio, null = not known (just started, or the studio was away)
 const delay = { now: null, error: null };
+// Without cameras only the sound runs behind. A camera that is on but not in the list would get out of step, so that is refused.
+const NO_CAMERA = INPUT.picture === "NO-CAMERA";
 const has = (name) => !!(st.inputs && st.inputs[name]);
 const twoMics = () => STUDIO.type === "vmix" && has(INPUT.micDelayed);
 const micName = () => (delay.now > 0 && twoMics() ? INPUT.micDelayed : INPUT.mic);
@@ -134,6 +136,14 @@ async function micSound(on) {
   await act("sound", use, on);
   if (twoMics() && !st.inputs[other].muted) await act("sound", other, false);
 }
+// The no-camera screen makes room for the verses. Told at once when it changes, and again every 30 s
+let toldVerses = null, toldAt = 0;
+function tellVerses() {
+  const on = isOn(INPUT.verses);
+  if (!st.ok || (on === toldVerses && Date.now() - toldAt < 30e3) || (!on && !toldVerses)) return;
+  toldVerses = on; toldAt = Date.now();
+  fetch(GRAPHICS + "/api/on", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ verses: on }), signal: AbortSignal.timeout(5e3) }).catch(() => { toldAt = 0; });
+}
 function tellDelay() {
   fetch(GRAPHICS + "/api/delay", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ seconds: delay.now }), signal: AbortSignal.timeout(5e3) }).catch(() => {});
 }
@@ -142,9 +152,9 @@ async function setDelay() {
   const seconds = DELAY[live.kind] || 0;
   if (!DELAYS || !live.date) return;
   if (delay.now === seconds) { delay.error = null; return; }
-  if (!seconds && delay.now === null && (!STUDIO.cameras.length || (STUDIO.type === "vmix" && !twoMics()))) { delay.now = 0; return tellDelay(); } // nothing there to set
+  if (!seconds && delay.now === null && ((!STUDIO.cameras.length && !NO_CAMERA) || (STUDIO.type === "vmix" && !twoMics()))) { delay.now = 0; return tellDelay(); } // nothing there to set
   try {
-    if (!STUDIO.cameras.length) throw new Error("no cameras in masjid.json");
+    if (!STUDIO.cameras.length && !NO_CAMERA) throw new Error("no cameras in masjid.json");
     if (STUDIO.type === "vmix" && !twoMics()) throw new Error(`${INPUT.micDelayed} is missing in vMix`);
     const on = micOn();
     await studio.delay({ picture: seconds, sound: seconds + DELAY.camera });
@@ -241,6 +251,7 @@ async function tick() {
     st = await studio.status();
     if (!st.ok) delay.now = null; // back with the settings of its own file
     else if (!(delay.retry > Date.now())) await setDelay();
+    tellVerses();
     const n = now();
     if (store.endAt && n >= new Date(store.endAt) && st.ok && retry("end")) {
       log("Automatic: stream off, mic off");

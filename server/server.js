@@ -53,6 +53,7 @@ function wait() {
   return now + delay.camera;
 }
 const verse = createVerse({ wait });
+let versesOn = 0;
 
 // A saved Taraweeh with the time from the website follows the website
 async function refreshTaraweeh() {
@@ -139,6 +140,7 @@ function startLevels() {
   if (levels) return;
   const tick = async () => {
     let l; try { l = await mic(); } catch { l = { level: null, source: "no-studio" }; }
+    l = { ...l, verses: Date.now() - versesOn < 90e3 };
     for (const res of listeners) res.write(`data: ${JSON.stringify(l)}\n\n`);
     levels = listeners.size ? setTimeout(tick, 80) : null;
   };
@@ -185,7 +187,11 @@ async function handle(req, res) {
   }
   if (p === "/api/suggest" && post) return own(req, res, JSON_ONLY) && answer(async () => { try { return await suggest(await json(req)); } catch (e) { return { suggestion: null, error: String(e.message || e) }; } });
   if (p === "/api/content" && post) return own(req, res, JSON_ONLY) && answer(async () => { return save(await json(req)); });
-  if (p === "/api/on" && post) return own(req, res, JSON_ONLY) && answer(async () => { streams.choose((await json(req)).kind); return state(); });
+  if (p === "/api/on" && post) return own(req, res, JSON_ONLY) && answer(async () => {
+    const b = await json(req);
+    if (typeof b.verses === "boolean") { versesOn = b.verses ? Date.now() : 0; return { ok: true }; } // from the agent: the verse bar is in or out
+    streams.choose(b.kind); return state();
+  });
   if (p === "/api/delay" && post) return own(req, res, JSON_ONLY) && answer(async () => { const { seconds } = await json(req); if (!(seconds >= 0 && seconds <= 15)) throw new Error("Invalid data"); delayed = { seconds, at: Date.now() }; return { ok: true }; });
   if (p === "/api/verse" && post) return own(req, res, JSON_ONLY) && answer(async () => verse.hear(await json(req)));
   if (p === "/api/verse") {

@@ -28,6 +28,11 @@
   .title-ar { margin-top: 14px; font-family: var(--ar-display); font-size: 104px; line-height: 1.45; color: var(--ar-color); width: 100%; max-width: 1480px; max-height: 2.95em; overflow: hidden; }
   .speaker { margin-top: 56px; background: var(--main); border-radius: 999px; padding: 18px 44px; font-size: 34px; font-weight: 600; --nl-color: var(--paper); --ar-color: var(--accent); }
   .notitle .speaker { margin-top: 40px; font-size: 44px; padding: 24px 56px; }
+  /* With the verses over it (verses.html): the row at the bottom stays free. Night, reciter and reading are on that screen already */
+  .center { transition: opacity .3s ease; } .center.away { opacity: 0; }
+  .center.verses { bottom: 224px; }
+  .center.verses .speaker, .center.verses .date, .center.verses.night .title-nl, .center.verses.night .title-ar { display: none; }
+  .center.verses.night .kicker { font-size: 44px; margin-top: 30px; }
   .date { margin-top: 28px; font-size: 26px; color: var(--muted); }
 </style>
 </head>
@@ -46,7 +51,13 @@
 <script src="mic.js"></script>
 <script>
   const $ = (id) => document.getElementById(id);
+  // ?verses: as it looks with the verses over it
+  let taraweeh = false;
+  const versesOn = () => !!LIVE.verses || new URLSearchParams(location.search).has("verses");
+  addEventListener("verses", () => { $("center").classList.add("away"); setTimeout(() => { $("center").classList.toggle("verses", taraweeh && versesOn()); $("center").classList.remove("away"); }, 300); });
   LIVE.onState((s) => {
+    taraweeh = s.kind === "taraweeh"; $("center").classList.toggle("night", !!s.nightOnly);
+    if (!$("center").classList.contains("away")) $("center").classList.toggle("verses", taraweeh && versesOn());
     const has = LIVE.fmt.hasTitle(s);
     $("center").classList.toggle("notitle", !has);
     $("titleAr").textContent = has ? (s.titleAr || "") : "";

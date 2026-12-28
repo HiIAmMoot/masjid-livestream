@@ -26,13 +26,13 @@ const KINDS = { jumuah: { name: "Jumuah" }, lecture: { name: "Lecture" }, tarawe
 const FRIDAY = { kind: "jumuah", date: "2027-01-01", time: "12:45" };
 
 // studio: "vmix" or "obs"; live: what the graphics server says is on
-async function setup(t, { studio = "vmix", live = FRIDAY, clock, speed = 60, automatic = [], missing = "", delay, next }) {
+async function setup(t, { studio = "vmix", live = FRIDAY, clock, speed = 60, automatic = [], missing = "", delay, next, cameras }) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "livestream-")), names = studio === "obs" ? { verses: "verses", intro: "intro", picture: "picture", title: "title", outro: "outro", mic: "mic", quran: "quran" } : {};
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  fs.writeFileSync(path.join(dir, "masjid.json"), JSON.stringify({ name: "Test", language: "en", studio: { type: studio, inputs: names, cameras: [studio === "obs" ? "Camera" : "CAMERA"] }, delay, jumuah: { source: "fixed", time: "12:45" } }));
+  fs.writeFileSync(path.join(dir, "masjid.json"), JSON.stringify({ name: "Test", language: "en", studio: { type: studio, inputs: names, cameras: cameras || [studio === "obs" ? "Camera" : "CAMERA"] }, delay, jumuah: { source: "fixed", time: "12:45" } }));
   const posts = [];
   const graphics = http.createServer(async (q, r) => {
-    if (q.method === "POST") { let b = ""; for await (const d of q) b += d; posts.push([q.url, JSON.parse(b)]); if (q.url === "/api/on") live = { ...live, ...next }; }
+    if (q.method === "POST") { let b = ""; for await (const d of q) b += d; posts.push([q.url, JSON.parse(b)]); if (q.url === "/api/on" && posts.at(-1)[1].kind) live = { ...live, ...next }; }
     r.end(JSON.stringify({ ...live, kinds: KINDS, times: { jumuah: "12:45" }, timesSource: "test" }));
   });
   await new Promise((r) => graphics.listen(0, "127.0.0.1", r));
@@ -158,6 +158,23 @@ test.describe("livestreams", { concurrency: 8 }, () => {
     assert.deepEqual([state.inputs.mic.offset, state.filters["Camera/Stream delay"].delay_ms, state.filters["Camera/Stream delay"].kind], [2250, 2000, "async_delay_filter"]);
     await a.press("panic"); // the filter is there now: only its setting changes, and the mic is still the same one
     assert.equal(state.inputs.mic.muted, true);
+  });
+
+  test("without cameras only the sound runs behind, and the no-camera screen makes room", async (t) => {
+    const a = await setup(t, { ...EVENING, automatic: [], cameras: [] });
+    for (const x of ["picture", "mic"]) await a.press(x);
+    const s = await a.press("switch", { kind: "taraweeh" });
+    assert.deepEqual([s.delay, s.studio.mic, s.studio.program], [{ seconds: 2, error: null }, true, "NO-CAMERA"]);
+    const raw = await a.raw();
+    assert.ok(raw.some((c) => c.fn === "AudioOn" && c.input === "MIC-DELAYED") && !raw.some((c) => c.fn === "SetFrameDelay"));
+    await until(() => a.posts.some(([url, b]) => url === "/api/on" && b.verses === true), "told that the verses are in");
+    await a.press("verses");
+    await until(() => a.posts.some(([url, b]) => url === "/api/on" && b.verses === false), "told that they are out");
+  });
+
+  test("a camera that is not in the list is never put out of step", async (t) => {
+    const a = await setup(t, { ...EVENING, studio: "obs", cameras: [] }), s = await a.press("switch", { kind: "taraweeh" });
+    assert.deepEqual(s.delay, { seconds: 0, error: "no cameras in masjid.json" });
   });
 
   test("without a delayed microphone nothing runs behind", async (t) => {
