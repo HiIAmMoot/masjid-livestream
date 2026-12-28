@@ -290,6 +290,7 @@ http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, "http://localhost");
     if (url.pathname === "/" && req.method === "GET") return send(res, 200, fs.readFileSync(path.join(__dirname, "control.html")), "text/html; charset=utf-8");
+    if (url.pathname === "/language.js" && req.method === "GET") return send(res, 200, fs.readFileSync(path.join(__dirname, "..", "graphics", "language.js")), "text/javascript; charset=utf-8");
     if (url.pathname === "/api/status") return send(res, 200, status());
     if (req.method === "POST" && ["/api/do", "/api/detection"].includes(url.pathname)) {
       // JSON only: another web page cannot post that here without a CORS preflight, which is not answered

@@ -31,6 +31,7 @@ Read `README.md` for what it does and how it is set up.
 - See your change: `node server/server.js 8785`, then `http://localhost:8785/screens.html` shows every screen. Use other ports than 8765 and 8766: a livestream PC has those in use.
 - A trial without touching the running system: `GRAPHICS_PORT`, `AGENT_PORT`, `CONTENT_FILE`, `FUNDRAISER_FILE`, `AGENT_STATE`, `AGENT_LOGS`, `MASJID_DIR`, `KEYS_DIR`. A pretend clock: `AGENT_CLOCK=2026-12-25T12:39:30 AGENT_SPEED=10`.
 - A new studio action goes into **both** `vmix.js` and `obs.js`, and into both fakes.
+- The pages for the operator are written in English; every text on them, also an error from the server, gets its Dutch in `graphics/language.js`. `tests/language.test.js` names what is missing.
 - A new text on a screen goes into `labels.js` in every language that is there, plus Arabic.
 - As few packages as possible. Ask before adding one.
 

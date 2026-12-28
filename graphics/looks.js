@@ -1,5 +1,5 @@
 /* The Looks page. It keeps a draft: the previews show it at once (postMessage), the screens only after Save.
-   Needs /masjid.js, /theme.js and dashboard.js. */
+   Needs /masjid.js, language.js, /theme.js and dashboard.js. */
 const COLORS = { main: "Background", mainDark: "Background dark", mainLight: "Glow", accent: "Arabic and lines", accentStrong: "Lines on light",
   accentDark: "Arabic on light", paper: "Light background", ink: "Text on light", muted: "Quiet text", action: "Buttons on this PC" };
 // each set in the order of COLORS
@@ -83,7 +83,7 @@ async function showKinds() {
   let kinds = {};
   try { kinds = (await getJson("/api/state")).kinds; } catch { return setTimeout(showKinds, 3000); }
   $("kinds").replaceChildren(...Object.entries(kinds).map(([k, { name }]) => {
-    const b = document.createElement("button"); b.type = "button"; b.textContent = name; b.dataset.kind = k;
+    const b = document.createElement("button"); b.type = "button"; b.textContent = t(name); b.dataset.kind = k;
     b.setAttribute("aria-pressed", k === kind);
     b.onclick = () => { kind = k; for (const x of $("kinds").children) x.setAttribute("aria-pressed", x === b); showPreviews(); };
     return b;
@@ -92,19 +92,18 @@ async function showKinds() {
 
 // ---------- the form ----------
 $("palettes").innerHTML = Object.entries(PALETTES).map(([name, c]) =>
-  `<button type="button" data-palette="${esc(name)}"><span>${[c.main, c.mainDark, c.accent, c.paper].map((x) => `<i style="background:${x}"></i>`).join("")}</span>${esc(name)}</button>`).join("");
+  `<button type="button" data-palette="${esc(name)}"><span>${[c.main, c.mainDark, c.accent, c.paper].map((x) => `<i style="background:${x}"></i>`).join("")}</span>${esc(t(name))}</button>`).join("");
 $("colors").innerHTML = Object.entries(COLORS).map(([k, name]) =>
-  `<div class="row"><label for="c-${k}">${name}</label><input type="color" id="c-${k}" data-color="${k}"><input data-hex="${k}" maxlength="7" spellcheck="false" aria-label="${name}, code"></div>`).join("");
+  `<div class="row"><label for="c-${k}">${t(name)}</label><input type="color" id="c-${k}" data-color="${k}"><input data-hex="${k}" maxlength="7" spellcheck="false" aria-label="${t(`${name}, code`)}"></div>`).join("");
 $("fonts").innerHTML = Object.entries(FONTS).map(([k, [name, own]]) =>
-  `<div class="font"><label for="f-${k}">${name}</label><select id="f-${k}" data-font="${k}">${own.map((f) => `<option>${f}</option>`).join("")}<option value="">Font on this PC…</option></select>
-   <input data-own="${k}" maxlength="60" placeholder="Font name" aria-label="${name}: font name"><div class="warn" data-fontwarn="${k}"></div></div>`).join("");
+  `<div class="font"><label for="f-${k}">${t(name)}</label><select id="f-${k}" data-font="${k}">${own.map((f) => `<option>${f}</option>`).join("")}<option value="">${t("Font on this PC…")}</option></select>
+   <input data-own="${k}" maxlength="60" placeholder="${t("Font name")}" aria-label="${t(`${name}: font name`)}"><div class="warn" data-fontwarn="${k}"></div></div>`).join("");
 $("images").innerHTML = Object.entries(IMAGES).map(([k, name]) =>
-  `<div class="img"><span class="pic ${k}"><img data-pic="${k}" alt=""></span><span>${name}</span><button type="button" class="small" data-replace="${k}">Replace</button>
+  `<div class="img"><span class="pic ${k}"><img data-pic="${k}" alt=""></span><span>${t(name)}</span><button type="button" class="small" data-replace="${k}">${t("Replace")}</button>
    <input type="file" hidden data-file="${k}" accept="${k === "pattern" ? ".png,.svg" : ".png,.jpg,.jpeg,.webp,.svg"}"></div>`).join("");
-for (const el of document.querySelectorAll(".own")) el.textContent = `(${base.languageName})`;
 $("nameOwn").maxLength = $("nameAr").maxLength = 60;
 $("links").innerHTML = Object.entries(LINKS).map(([k, name]) =>
-  `<div class="field"><label for="l-${k}">${name}</label><input type="url" id="l-${k}" data-link="${k}" maxlength="300" placeholder="https://"><div class="warn" data-linkwarn="${k}"></div></div>`).join("");
+  `<div class="field"><label for="l-${k}">${t(name)}</label><input type="url" id="l-${k}" data-link="${k}" maxlength="300" placeholder="https://"><div class="warn" data-linkwarn="${k}"></div></div>`).join("");
 
 // Texts in groups: one for all livestreams, one per kind
 function textGroups() {
@@ -117,11 +116,11 @@ function textGroups() {
       groups.fundraiser[1].push([key, "Counter: " + (FUND_NAMES[key.slice(4)] || key.slice(4))]); continue; }
     groups[k || "all"][1].push([key, (k ? KIND_NAMES : TEXT_NAMES)[rest] || rest.replace(/([a-z])([A-Z])/g, "$1 $2")]);
   }
-  return Object.values(groups).map(([title, list]) => `<details class="adv"><summary>${title}</summary>` + list.map(([key, name]) => {
-    const n = esc(name), k = esc(key);
-    return `<div class="text"><div class="name">${n}<button type="button" class="small" data-reset="${k}">Reset</button></div><div class="two">
-      <input data-label-key="${k}" data-side="0" maxlength="80" aria-label="${n}, ${esc(base.languageName)}">
-      <input data-label-key="${k}" data-side="1" maxlength="80" dir="rtl" aria-label="${n}, Arabic"></div></div>`;
+  return Object.values(groups).map(([title, list]) => `<details class="adv"><summary>${t(title)}</summary>` + list.map(([key, name]) => {
+    const n = esc(t(name)), k = esc(key);
+    return `<div class="text"><div class="name">${n}<button type="button" class="small" data-reset="${k}">${t("Reset")}</button></div><div class="two">
+      <input data-label-key="${k}" data-side="0" maxlength="80" aria-label="${n}, ${esc(ownLanguage)}">
+      <input data-label-key="${k}" data-side="1" maxlength="80" dir="rtl" aria-label="${n}, ${t("Arabic")}"></div></div>`;
   }).join("") + "</details>").join("");
 }
 $("texts").innerHTML = textGroups();
@@ -135,7 +134,7 @@ function installed(font) {
   });
 }
 function fontWarn(k, text) {
-  document.querySelector(`[data-fontwarn="${k}"]`).textContent = text;
+  document.querySelector(`[data-fontwarn="${k}"]`).textContent = t(text);
 }
 
 function contrast(a, b) {
@@ -173,11 +172,11 @@ function changed() {
   $("default").disabled = same(draft.looks, THEME.check({}));
   for (const b of $("palettes").children) b.setAttribute("aria-pressed", same(PALETTES[b.dataset.palette], colors()));
   $("contrast").innerHTML = PAIRS.filter(([a, b]) => contrast(colors()[a], colors()[b]) < 4.5)
-    .map(([, , what]) => `<div class="warn">Hard to read: ${what}</div>`).join("");
+    .map(([, , what]) => `<div class="warn">${t(`Hard to read: ${what}`)}</div>`).join("");
   $("cornerSample").style.setProperty("--c", draft.looks.corners);
   for (const b of document.querySelectorAll("[data-reset]")) b.hidden = same(draft.labels[b.dataset.reset], base.standard[b.dataset.reset]);
   for (const [k] of Object.entries(LINKS)) document.querySelector(`[data-linkwarn="${k}"]`).textContent =
-    draft.links[k] && !/^https?:\/\//i.test(draft.links[k]) ? "Start with https://" : "";
+    draft.links[k] && !/^https?:\/\//i.test(draft.links[k]) ? t("Start with https://") : "";
   sendAll();
 }
 function edited() { say("msg", ""); changed(); }
@@ -256,7 +255,7 @@ $("images").addEventListener("change", async (e) => {
   e.target.value = "";
   if (!k || !file) return;
   if (file.size > 10e6) return say("imgMsg", "At most 10 MB", true);
-  if (!confirm(`Replace the ${IMAGES[k].toLowerCase()}?\nIt is on the screens right away. The old one is kept.`)) return;
+  if (!confirm(t(`Replace: ${IMAGES[k]}?\nIt is on the screens right away. The old one is kept.`))) return;
   say("imgMsg", "Uploading…");
   try {
     const r = await fetch("/api/looks/image?name=" + k, { method: "POST", headers: { "content-type": file.type.startsWith("image/") ? file.type : "image/png" }, body: file });

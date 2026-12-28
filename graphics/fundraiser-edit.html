@@ -73,11 +73,13 @@
 <div class="grid" id="grid"></div>
 
 <script src="/masjid.js"></script>
+<script src="language.js"></script>
 <script src="dashboard.js"></script>
 <script>
   const SIMPLE = ["title", "goal", "raised", "iban", "donateUrl"];
   // Only what was changed here is sent, so gifts added meanwhile (or elsewhere) are never overwritten
   const touched = new Set();
+  window.unsaved = () => touched.size > 0;
   let data = null, sheet = false, busy = false;
   const num = (n) => (n ? String(n) : "");
 
@@ -92,21 +94,21 @@
     for (const [k, label, props] of COLUMNS[box]) {
       const i = document.createElement("input");
       Object.assign(i, props);
-      i.dataset.k = k; i.setAttribute("aria-label", label);
+      i.dataset.k = k; i.setAttribute("aria-label", t(label));
       if (props.type === "checkbox") i.checked = !!item[k];
       else if (props.type === "radio") i.checked = !!item.label && data.focus === item.label;
       else i.value = typeof item[k] === "number" ? num(item[k]) : item[k] || "";
       row.append(i);
     }
     const x = document.createElement("button");
-    x.type = "button"; x.className = "small edit"; x.textContent = "Remove";
+    x.type = "button"; x.className = "small edit"; x.textContent = t("Remove");
     x.onclick = () => { touched.add(keyOf(box)); if (box === "milestones" && row.querySelector('[type="radio"]').checked) { $("noFocus").checked = true; touched.add("focus"); } row.remove(); say("saveMsg", ""); };
     row.append(x);
     $(box).append(row);
   }
   function fillRows(box, items) {
     const head = document.createElement("div"); head.className = "row head";
-    for (const [, label] of COLUMNS[box]) head.append(Object.assign(document.createElement("span"), { textContent: label }));
+    for (const [, label] of COLUMNS[box]) head.append(Object.assign(document.createElement("span"), { textContent: t(label) }));
     $(box).replaceChildren(head);
     for (const item of items) addRow(box, item);
   }
@@ -127,8 +129,8 @@
   }
   function fill(d) {
     data = d; sheet = d.source === "sheet";
-    $("heading").textContent = sheet ? "From the sheet" : "Numbers";
-    $("dataError").textContent = d.error || "";
+    $("heading").textContent = t(sheet ? "From the sheet" : "Numbers");
+    $("dataError").textContent = t(d.error || "");
     for (const k of SIMPLE) if (!touched.has(k)) $(k).value = typeof d[k] === "number" ? num(d[k]) : d[k];
     once("milestones", [d.milestones.map((m) => [m.label, m.target, m.raised]), d.focus], () => { fillRows("milestones", d.milestones); $("noFocus").checked = !d.focus; });
     once("actions", d.actions, () => fillRows("actionRows", d.actions));
@@ -145,8 +147,8 @@
     if (!busy) fill(d);
   }
   async function poll() {
-    try { await load(); if ($("dataError").textContent === "No connection") $("dataError").textContent = ""; }
-    catch (e) { $("dataError").textContent = e.message; }
+    try { await load(); if ($("dataError").textContent === t("No connection")) $("dataError").textContent = ""; }
+    catch (e) { $("dataError").textContent = t(e.message); }
     setTimeout(poll, 3000);
   }
 

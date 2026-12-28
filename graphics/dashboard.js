@@ -1,10 +1,13 @@
-// What the pages for the operator share (livestream, fundraiser, looks, screens). Needs /masjid.js.
+// What the pages for the operator share (livestream, fundraiser, looks, screens). Needs /masjid.js and language.js.
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 if ($("name")) $("name").textContent = MASJID.name;
-if ($("control")) $("control").href = "http://127.0.0.1:" + MASJID.controlPort + "/";
+if ($("control")) $("control").href = "http://127.0.0.1:" + MASJID.controlPort + "/" + languageParam;
+// the masjid's own language, by its name in the language of this page
+const ownLanguage = LANG === "en" ? MASJID.languageName : new Intl.DisplayNames(LANG, { type: "language" }).of(MASJID.language);
+for (const el of document.querySelectorAll(".own")) el.textContent = `(${ownLanguage})`;
 
-function say(id, text, bad) { $(id).textContent = text; $(id).classList.toggle("error", !!bad); }
+function say(id, text, bad) { $(id).textContent = t(text); $(id).classList.toggle("error", !!bad); }
 
 // An error becomes an Error with a short message; errorsToo: give back { error } answers as they are
 async function getJson(url, body, errorsToo) {
@@ -30,7 +33,7 @@ function counters(root = document) {
     const upd = () => {
       const n = [...inp.value].length, max = +inp.maxLength;
       c.textContent = `${n} / ${max}`; c.classList.toggle("full", n >= max);
-      w.textContent = cutBy[inp.id] ? `Cut from ${cutBy[inp.id]} to ${max} characters.` : n >= max ? `Max ${max} characters.` : "";
+      w.textContent = cutBy[inp.id] ? t(`Cut from ${cutBy[inp.id]} to ${max} characters.`) : n >= max ? t(`Max ${max} characters.`) : "";
       w.classList.toggle("cut", !!cutBy[inp.id]);
     };
     inp.addEventListener("input", (e) => { if (e.isTrusted) delete cutBy[inp.id]; upd(); });
@@ -50,11 +53,11 @@ function previews(grid, list) {
     let f = grid.children[i];
     if (!f || f.dataset.cls !== cls) {
       const g = document.createElement("figure"); g.dataset.cls = cls;
-      g.innerHTML = `<figcaption><span></span><a target="_blank">open</a></figcaption><div class="box ${cls}">${cls === "over" ? '<img class="photo" src="/assets/thumbnail" alt="">' : ""}<iframe loading="lazy"></iframe></div>`;
+      g.innerHTML = `<figcaption><span></span><a target="_blank">${t("open")}</a></figcaption><div class="box ${cls}">${cls === "over" ? '<img class="photo" src="/assets/thumbnail" alt="">' : ""}<iframe loading="lazy"></iframe></div>`;
       if (f) f.replaceWith(g); else grid.append(g);
       f = g;
     }
-    f.querySelector("figcaption span").textContent = name;
+    f.querySelector("figcaption span").textContent = t(name);
     f.querySelector("a").href = url;
     const frame = f.querySelector("iframe");
     if (frame.getAttribute("src") !== url) frame.src = url;

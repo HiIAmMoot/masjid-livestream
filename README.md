@@ -26,6 +26,8 @@ Start with Windows: `powershell -ExecutionPolicy Bypass -File agent\install-auto
 
 ## Pages
 
+The pages are in Dutch or English: by default the language of your browser, or pick one at the top right.
+
 - **Livestream**: which one, topic, speaker, date and time, previews, YouTube title. For a lecture or fundraiser also the flyer, which then fills the intro.
 - **Fundraiser**: goal, amount raised, milestones, actions, donate link and IBAN.
 - **Looks**: colours, fonts, corners, pattern, logo, photo, texts and links. Shown at once, on the screens after Save.

@@ -11,6 +11,7 @@
   main { max-width: 980px; margin: 0 auto; padding: 22px; display: grid; gap: 16px; }
   header { display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; }
   h1 { margin: 0; font-size: 22px; color: var(--main); }
+  select.language { margin-left: auto; font: inherit; font-size: 13px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); }
   .clock { font-variant-numeric: tabular-nums; font-size: 22px; font-weight: 600; }
   .muted { color: var(--grey); }
   .card { background: var(--paper); border-radius: 14px; padding: 16px 18px; box-shadow: 0 1px 0 rgba(0,0,0,.05); }
@@ -78,6 +79,7 @@
 
   <section class="card"><pre id="log"></pre></section>
 </main>
+<script src="/language.js"></script>
 <script>
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -90,8 +92,8 @@
     try {
       const r = await fetch("/api/do", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action, ...extra }) });
       const j = await r.json();
-      if (!r.ok) alert(j.error || "Failed"); else render(j);
-    } catch { alert("Agent not reachable"); }
+      if (!r.ok) alert(t(j.error || "Failed")); else render(j);
+    } catch { alert(t("Agent not reachable")); }
     document.querySelectorAll("button").forEach((b) => (b.disabled = false));
   }
 
@@ -99,15 +101,15 @@
     const a = b.dataset.a;
     if (a === "stream") {
       const on = !(s && s.studio.streaming);
-      if (!on && !confirm("Stop the stream?")) return;
+      if (!on && !confirm(t("Stop the stream?"))) return;
       return act("stream", { on });
     }
-    if (a === "outro" && !confirm("Go to the outro? After that the stream stops by itself.")) return;
+    if (a === "outro" && !confirm(t("Go to the outro? After that the stream stops by itself."))) return;
     act(a);
   }));
   $("auto").addEventListener("change", (e) => act("auto", { on: e.target.checked }));
   $("skipStream").addEventListener("change", (e) => {
-    if (e.target.checked && !confirm("Do nothing automatically today?")) { e.target.checked = false; return; }
+    if (e.target.checked && !confirm(t("Do nothing automatically today?"))) { e.target.checked = false; return; }
     act("skipStream", { on: e.target.checked });
   });
   $("steps").addEventListener("click", (e) => {
@@ -115,15 +117,15 @@
     if (b) act(b.dataset.do, { step: b.dataset.step });
   });
 
-  function pill(el, text, cls) { el.textContent = text; el.className = "pill " + (cls || ""); }
+  function pill(el, text, cls) { el.textContent = t(text); el.className = "pill " + (cls || ""); }
 
   function render(j) {
     s = j; skew = new Date(j.now) - Date.now();
-    $("kind").textContent = j.name;
+    $("kind").textContent = t(j.name);
     $("auto").checked = j.automatic;
     $("skipStream").checked = j.skipStream;
     $("autoSw").hidden = !j.canRun; $("skipSw").hidden = !j.canRun;
-    $("jumuah").textContent = "Jumuah " + (j.jumuah.time || "unknown");
+    $("jumuah").textContent = t("Jumuah " + (j.jumuah.time || "unknown"));
 
     const v = j.studio, b = [];
     if (j.practice) b.push(["practice", `Practice mode: nothing is sent to ${v.name}`]);
@@ -132,7 +134,7 @@
     if (!j.jumuah.time) b.push(["err", "No jumuah time"]);
     else if (j.jumuah.error) b.push(["warn", "Jumuah time not refreshed, last known: " + j.jumuah.time]);
     if (j.today && !j.automatic && !j.skipStream) b.push(["warn", "Automatic is off"]);
-    $("banners").innerHTML = b.map(([c, t]) => `<div class="banner ${c}">${esc(t)}</div>`).join("");
+    $("banners").innerHTML = b.map(([c, text]) => `<div class="banner ${c}">${esc(t(text))}</div>`).join("");
 
     pill($("studio"), v.ok ? v.name : v.name + " gone", v.ok ? "on" : "");
     pill($("stream"), v.streaming ? "LIVE" : "Stream off", v.streaming ? "live" : "");
@@ -145,23 +147,23 @@
     $("phasesCard").hidden = !d.phases.length;
     $("phases").replaceChildren(...d.phases.map((f) => {
       const tr = document.createElement("tr");
-      for (const [c, t] of [["t", hms(f.began)], ["", NAMES[f.phase] || f.phase], ["muted", f.evidence]]) { const td = document.createElement("td"); td.className = c; td.textContent = t; tr.append(td); }
+      for (const [c, text] of [["t", hms(f.began)], ["", t(NAMES[f.phase] || f.phase)], ["muted", f.evidence]]) { const td = document.createElement("td"); td.className = c; td.textContent = text; tr.append(td); }
       return tr;
     }));
     $("bTitle").classList.toggle("active", !!v.title);
     $("bFund").classList.toggle("active", !!v.fundraiser);
     $("bFund").hidden = j.kind !== "fundraiser" && !v.fundraiser;
-    $("bMic").textContent = v.mic ? "Mic off" : "Mic on";
-    $("bStream").textContent = v.streaming ? "Stream off" : "Stream on";
+    $("bMic").textContent = t(v.mic ? "Mic off" : "Mic on");
+    $("bStream").textContent = t(v.streaming ? "Stream off" : "Stream on");
 
     $("stepsCard").hidden = !j.canRun && !j.steps.length;
     $("steps").innerHTML = j.steps.map((x) => {
       const stat = x.error ? "error" : x.status;
-      const btn = x.status === "planned" || x.status === "now" ? `<button class="small" data-step="${x.id}" data-do="skip">Skip</button>`
-        : x.status === "skipped" ? `<button class="small" data-step="${x.id}" data-do="unskip">Restore</button>` : "";
-      return `<tr><td class="t">${new Date(x.at).getSeconds() ? hms(x.at) : hm(x.at)}</td><td>${esc(x.label)}${x.error ? `<div class="err">${esc(x.error)}</div>` : ""}</td>
-        <td class="s"><span class="st ${stat}">${stat}${x.doneAt ? " " + hms(x.doneAt) : ""}</span></td><td class="a">${btn}</td></tr>`;
-    }).join("") || `<tr><td class="muted">Nothing planned today</td></tr>`;
+      const btn = x.status === "planned" || x.status === "now" ? `<button class="small" data-step="${x.id}" data-do="skip">${t("Skip")}</button>`
+        : x.status === "skipped" ? `<button class="small" data-step="${x.id}" data-do="unskip">${t("Restore")}</button>` : "";
+      return `<tr><td class="t">${new Date(x.at).getSeconds() ? hms(x.at) : hm(x.at)}</td><td>${esc(t(x.label))}${x.error ? `<div class="err">${esc(t(x.error))}</div>` : ""}</td>
+        <td class="s"><span class="st ${stat}">${t(stat)}${x.doneAt ? " " + hms(x.doneAt) : ""}</span></td><td class="a">${btn}</td></tr>`;
+    }).join("") || `<tr><td class="muted">${t("Nothing planned today")}</td></tr>`;
 
     $("log").textContent = j.log.slice().reverse().join("\n");
     tickClock();
@@ -172,15 +174,15 @@
     const n = new Date(Date.now() + skew);
     $("clock").textContent = hms(n);
     const nx = s.steps.find((x) => x.status === "planned" || x.status === "now");
-    if (!nx) { $("next").textContent = s.steps.length ? "No more steps today" : ""; return; }
+    if (!nx) { $("next").textContent = t(s.steps.length ? "No more steps today" : ""); return; }
     const d = Math.max(0, Math.ceil((new Date(nx.at) - n) / 1e3)), p = (x) => String(x).padStart(2, "0");
-    const t = d >= 3600 ? `${Math.floor(d / 3600)}:${p(Math.floor(d / 60) % 60)}:${p(d % 60)}` : `${Math.floor(d / 60)}:${p(d % 60)}`;
-    $("next").innerHTML = `${esc(nx.label)} ${s.automatic || nx.id === "check" || nx.id === "end" ? "in" : "(manual) in"} <b>${t}</b>`;
+    const left = d >= 3600 ? `${Math.floor(d / 3600)}:${p(Math.floor(d / 60) % 60)}:${p(d % 60)}` : `${Math.floor(d / 60)}:${p(d % 60)}`;
+    $("next").innerHTML = `${esc(t(nx.label))} ${t(s.automatic || nx.id === "check" || nx.id === "end" ? "in" : "(manual) in")} <b>${left}</b>`;
   }
 
   async function poll() {
     try { render(await (await fetch("/api/status")).json()); }
-    catch { $("banners").innerHTML = '<div class="banner err">Agent not reachable</div>'; }
+    catch { $("banners").innerHTML = `<div class="banner err">${t("Agent not reachable")}</div>`; }
     setTimeout(poll, 1000);
   }
   setInterval(tickClock, 250);

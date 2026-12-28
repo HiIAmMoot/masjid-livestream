@@ -19,6 +19,7 @@
 <div id="all"></div>
 
 <script src="/masjid.js"></script>
+<script src="language.js"></script>
 <script src="dashboard.js"></script>
 <script>
   // Every screen of every kind of livestream, with sample texts. Nothing here changes the livestream.
@@ -40,14 +41,14 @@
   }
   function add(id, name, list) {
     const s = document.createElement("section"), h = document.createElement("h2"), g = document.createElement("div"), a = document.createElement("a");
-    s.id = id; h.textContent = a.textContent = name; a.href = "#" + id; g.className = "grid";
+    s.id = id; h.textContent = a.textContent = t(name); a.href = "#" + id; g.className = "grid";
     s.append(h, g); $("all").append(s); $("jump").append(a);
     previews(g, list);
   }
   getJson("/api/state").then(({ kinds }) => {
     for (const [k, x] of Object.entries(kinds)) add(k, x.name, screens(k, x));
-    add("operator", "For the operator", [["Livestream", "/", ""], ["Fundraiser", "fundraiser-edit.html", ""], ["Looks", "looks.html", ""], ["Control", `http://127.0.0.1:${MASJID.controlPort}/`, ""]]);
-  }).catch((e) => { $("all").textContent = e.message; });
+    add("operator", "For the operator", [["Livestream", "/", ""], ["Fundraiser", "fundraiser-edit.html", ""], ["Looks", "looks.html", ""], ["Control", `http://127.0.0.1:${MASJID.controlPort}/${languageParam}`, ""]]);
+  }).catch((e) => { $("all").textContent = t(e.message); });
 </script>
 </body>
 </html>

@@ -6,6 +6,7 @@ nav.top { display: flex; align-items: center; gap: 8px; margin-bottom: 22px; }
 nav.top b { font-size: 20px; margin-right: 18px; }
 nav.top a { padding: 8px 14px; border-radius: 10px; font-weight: 600; color: var(--ink); text-decoration: none; }
 nav.top a:hover { background: #ddd7c8; }
+nav.top select.language { width: auto; margin-left: auto; font: inherit; font-size: 13px; padding: 6px 8px; border: 1.5px solid #cfc8b6; border-radius: 8px; background: #fff; color: var(--ink); }
 nav.top a[aria-current] { background: var(--main); color: var(--paper); }
 
 .panel { background: var(--paper); border-radius: 16px; padding: 24px 28px; margin-bottom: 28px; max-width: 1948px; box-shadow: 0 8px 24px -16px rgba(0,0,0,.35); }
