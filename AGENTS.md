@@ -17,11 +17,12 @@ Read `README.md` for what it does and how it is set up.
 
 | Folder | What |
 |---|---|
-| `graphics/` | The screens (`intro`, `no-camera`, `title-bar`, `outro`, `thumbnail`, `fundraiser`) and the operator's pages (`index`, `fundraiser-edit`, `looks`, `screens`). Plain HTML, CSS and JS, no build step |
+| `graphics/` | The screens (`intro`, `no-camera`, `title-bar`, `outro`, `thumbnail`, `fundraiser`, `verses`) and the operator's pages (`index`, `fundraiser-edit`, `looks`, `screens`). Plain HTML, CSS and JS, no build step |
 | `graphics/state.js` | Shared by all screens: what is on, texts, looks, and the address parameters for previews |
 | `server/` | Port 8765, only on this PC. `server.js` has the list of addresses at the top; `streams.js` decides which livestream is on; `labels.js` holds the texts per language |
 | `agent/` | Port 8766: the control page and the automatic steps. `timeline.js` says what happens when |
 | `studio/` | `index.js` describes the one interface; `vmix.js` and `obs.js` do the same thing for each program |
+| `quran/` | Optional: follows the recitation at Taraweeh. `rules.js` decides what shows (tested without sound), `follow.js` runs Tilawa, `listen.js` is the program. Its own `package.json`, so the rest stays light |
 | `listener/` | Optional, Python: hears which phase the jumuah is in. Only reports, never acts |
 | `masjid/` | The masjid's own settings, images and pages. Not in this repository; without it `example/` is used |
 
@@ -43,6 +44,9 @@ Read `README.md` for what it does and how it is set up.
 - **The microphone goes on first**, before anything else at the start time: the adhan may not be missed. One missing input never stops the other steps.
 - **Texts can be long**: topic 70 letters, Arabic 60, speaker 40. Check your change with those, and with an empty topic.
 - **Arabic** is right to left and needs its own font and line height.
+- **The verse bar follows, it never corrects.** No mistakes on screen, in a log or on the control page. Wrong for a moment is worse than nothing: a new place shows after a few words in a row.
+- **Quran text** is shown word for word as Tanzil has it. Keep a space between two words: without it the letters join.
+- **Picture and sound run behind together or not at all.** `delay` in the agent sets both; the verse bar waits just as long.
 - **Times** come from the masjid's website or settings, never from the code.
 - Windows: paths can hold spaces. Write files as UTF-8.
 

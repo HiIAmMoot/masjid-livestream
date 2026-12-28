@@ -44,6 +44,10 @@
     <div class="field"><label for="speakerNl">Speaker <small class="own"></small></label><input id="speakerNl" maxlength="40"><div class="hint" data-for="speakerNl"></div></div>
     <div class="field"><label for="speakerAr">Speaker <small>(Arabic)</small></label><input id="speakerAr" maxlength="40" dir="rtl"><div class="hint" data-for="speakerAr"></div></div>
   </div>
+  <div class="pairs" id="readingField">
+    <div class="field"><label for="readingNl">Reading <small class="own"></small></label><input id="readingNl" maxlength="30" list="readings"><datalist id="readings"></datalist></div>
+    <div class="field"><label for="readingAr">Reading <small>(Arabic)</small></label><input id="readingAr" maxlength="30" dir="rtl"></div>
+  </div>
   <div class="field flyer" id="flyerField"><label for="flyerFile">Flyer <small>in the intro</small></label>
     <input type="file" id="flyerFile" accept="image/png,image/jpeg,image/webp,.jfif"><button type="button" class="small" id="flyerOff">Remove</button><span class="msg" id="flyerMsg" role="status"></span>
     <input type="hidden" id="flyer"></div>
@@ -81,7 +85,7 @@
 <script src="language.js"></script>
 <script src="dashboard.js"></script>
 <script>
-  const TEXTS = ["titleNl", "titleAr", "speakerNl", "speakerAr"], WHEN = ["date", "time", "night", "flyer"];
+  const TEXTS = ["titleNl", "titleAr", "speakerNl", "speakerAr"], WHEN = ["date", "time", "night", "flyer", "readingNl", "readingAr"];
 
   // ---------- translation suggestions ----------
   // The other language is never filled in by itself: a button takes the suggestion over.
@@ -113,7 +117,7 @@
   const touched = new Set();
   window.unsaved = () => touched.size > 0;
   const pages = () => [["Intro", "intro.html", ""], ["No camera", "no-camera.html?mic=demo", ""], ["Title bar", "title-bar.html", "over"], ["Outro", "outro.html", ""],
-    ...(kind === "fundraiser" ? [["Donations", "fundraiser.html", "over"]] : []), ["Thumbnail", "thumbnail.html", "thumb"]];
+    ...(kind === "fundraiser" ? [["Donations", "fundraiser.html", "over"]] : []), ...(KINDS[kind].readings ? [["Verses", "verses.html?verse=sample", "over"]] : []), ["Thumbnail", "thumbnail.html", "thumb"]];
   let thumbUrl = null;
   const thumbMode = () => document.querySelector('input[name="thumbMode"]:checked').value;
   for (const r of document.querySelectorAll('input[name="thumbMode"]')) r.onchange = () => { $("thumbField").hidden = thumbMode() === "auto"; render(); };
@@ -163,7 +167,7 @@
 
   // ---------- form ----------
   const formContent = () => ({ kind, ...Object.fromEntries([...TEXTS, ...WHEN].map((k) => [k, $(k).value.trim()])), showTitle: $("showTitle").checked, autoTime: auto() });
-  const keys = () => [...TEXTS, "showTitle", ...(kind === "jumuah" ? [] : ["date", "time", ...(KINDS[kind].night ? ["night", "autoTime"] : []), ...(KINDS[kind].flyer ? ["flyer"] : [])])];
+  const keys = () => [...TEXTS, "showTitle", ...(kind === "jumuah" ? [] : ["date", "time", ...(KINDS[kind].night ? ["night", "autoTime", "readingNl", "readingAr"] : []), ...(KINDS[kind].flyer ? ["flyer"] : [])])];
   const dirty = () => { const f = formContent(); return !saved || keys().some((k) => String(f[k]) !== String(saved[k] ?? (k === "autoTime" ? false : ""))); };
   for (const k of [...TEXTS, ...WHEN, "showTitle", "autoTime"]) $(k).addEventListener("input", () => { if (loading) return; touched.add(k); say("saveMsg", ""); showYt(); });
   for (const k of WHEN) $(k).addEventListener("change", render);
@@ -171,6 +175,12 @@
     const t = KINDS[kind].titles[$("pick").value];
     if (t) { [$("titleNl").value, $("titleAr").value] = t; for (const k of ["titleNl", "titleAr"]) $(k).dispatchEvent(new Event("input")); render(); }
   };
+
+  // a known reading brings its Arabic name along
+  $("readingNl").addEventListener("change", () => {
+    const known = (KINDS[kind].readings || []).find(([own]) => own.toLowerCase() === $("readingNl").value.trim().toLowerCase());
+    if (known) { [$("readingNl").value, $("readingAr").value] = known; $("readingAr").dispatchEvent(new Event("input")); render(); }
+  });
 
   function showKinds() {
     $("kinds").replaceChildren(...Object.entries(KINDS).map(([k, { name }]) => {
@@ -185,6 +195,8 @@
     $("autoField").hidden = !(ishaOn && KINDS[kind].night);
     $("nightField").hidden = !KINDS[kind].night;
     $("pickField").hidden = !KINDS[kind].titles;
+    $("readingField").hidden = !KINDS[kind].readings;
+    if (KINDS[kind].readings) $("readings").replaceChildren(...KINDS[kind].readings.map(([own, ar]) => new Option(ar, own)));
     if (KINDS[kind].titles) $("pick").replaceChildren(new Option("", ""), ...KINDS[kind].titles.map(([nl], i) => new Option(nl, i)));
   }
 

@@ -25,7 +25,7 @@
       "Cut from {} to {} characters.": "Ingekort van {} naar {} tekens.", "Max {} characters.": "Maximaal {} tekens.",
       "Leave without updating?": "Verlaten zonder bij te werken?", "Leave without saving?": "Verlaten zonder op te slaan?",
       "not found": "niet gevonden", "no server": "geen server", open: "openen",
-      "No camera": "Geen camera", "Title bar": "Titelbalk", Donations: "Donaties",
+      "No camera": "Geen camera", "Title bar": "Titelbalk", Donations: "Donaties", Verses: "Verzen", Reading: "Qira'a", Juz: "Juz",
       "Intro with a flyer": "Intro met flyer", "Intro at the start time": "Intro op de aanvangstijd", "For the operator": "Voor de bediening",
 
       // saving
@@ -67,7 +67,7 @@
 
       // answers of the server
       "Unknown kind of livestream": "Onbekend soort livestream", "Invalid data": "Ongeldige gegevens", "Invalid data ({})": "Ongeldige gegevens ({})", "Too long: max {} characters ({})": "Te lang: maximaal {} tekens ({})",
-      "Pick a date": "Kies een datum", "Pick a start time": "Kies een aanvangstijd", "1 to 30": "1 tot 30", "Unknown flyer": "Onbekende flyer",
+      "Pick a date": "Kies een datum", "Pick a start time": "Kies een aanvangstijd", "1 to 30": "1 tot 30", "Unknown flyer": "Onbekende flyer", "Not prepared for today": "Niet klaargezet voor vandaag",
       "website returned {}": "website gaf {}", "The website has no Isha time for this day yet": "De website heeft nog geen Isha-tijd voor deze dag", "type the time in": "vul de tijd zelf in",
       "No website for the Isha time in masjid.json": "Geen website voor de Isha-tijd in masjid.json", "No jumuah time in masjid.json": "Geen jumuah-tijd in masjid.json", "jumuah time not found on the website": "jumuah-tijd niet gevonden op de website",
       "The new title has changed in the meantime": "De nieuwe titel is intussen veranderd", "The title on YouTube has changed in the meantime": "De titel op YouTube is intussen veranderd", "Broadcast not found": "Uitzending niet gevonden",
@@ -77,7 +77,8 @@
       // control
       "Skip livestream": "Livestream overslaan", Listener: "Luisteraar", Picture: "Beeld", Panic: "Paniek", "Practice mode: nothing is sent to {}": "Oefenmodus: er gaat niets naar {}", "Missing in {}: {}": "Ontbreekt in {}: {}",
       "Jumuah {}": "Jumuah {}", "No jumuah time": "Geen jumuah-tijd", "no jumuah time": "geen jumuah-tijd", "Jumuah time not refreshed, last known: {}": "Jumuah-tijd niet vernieuwd, laatst bekend: {}", "Automatic is off": "Automatisch staat uit",
-      "{} gone": "{} weg", "Stream off": "Stream uit", "Stream on": "Stream aan", "Mic on": "Mic aan", "Mic off": "Mic uit", "Hears: {}": "Hoort: {}", "waiting for adhan": "wacht op adhan", "Not listening": "Luistert niet",
+      "{} gone": "{} weg", "Stream off": "Stream uit", "Stream on": "Stream aan", "Mic on": "Mic aan", "Mic off": "Mic uit", "Hears: {}": "Hoort: {}", "waiting for adhan": "wacht op adhan", "Not listening": "Luistert niet", "On now": "Nu bezig", "Go to {}?": "Naar {}?", "Follows: {}": "Volgt: {}", "waiting for recitation": "wacht op recitatie", "{} s behind": "{} s vertraging",
+      "Stream delay not set": "Vertraging niet ingesteld", "no cameras in masjid.json": "geen camera's in masjid.json",
       Pause: "Pauze", Prayer: "Gebed", "End of prayer": "Einde gebed", Skip: "Overslaan", Restore: "Terugzetten", "Nothing planned today": "Vandaag niets gepland", "No more steps today": "Geen stappen meer vandaag",
       in: "over", "(manual) in": "(handmatig) over", planned: "gepland", now: "nu", done: "klaar", missed: "gemist", skipped: "overgeslagen", error: "fout",
       "Check studio": "Studio controleren", "Intro and stream on": "Intro en stream aan", "Mic on, Quran off": "Mic aan, Quran uit", "Outro (safety net)": "Outro (vangnet)", "Stream off, mic off": "Stream uit, mic uit",

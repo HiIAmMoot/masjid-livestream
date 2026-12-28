@@ -11,7 +11,7 @@ function createState({ missing = [], studio = false }) {
   const item = (id, sourceName, extra) => ({ sceneItemId: id, sourceName, sceneItemEnabled: false, sourceType: "OBS_SOURCE_TYPE_INPUT", isGroup: null, ...extra });
   const scenes = {
     intro: [item(1, "quran")],
-    picture: [item(1, "Camera", { sceneItemEnabled: true }), item(2, "title")],
+    picture: [item(1, "Camera", { sceneItemEnabled: true }), item(2, "title"), item(3, "verses")],
     outro: [item(1, "Lower third", { sceneItemEnabled: true, sourceType: "OBS_SOURCE_TYPE_SCENE", isGroup: true })],
     Spare: [],
   };
@@ -19,7 +19,7 @@ function createState({ missing = [], studio = false }) {
   const input = (inputKind, audio) => ({ inputKind, audio, muted: false, mul: 1, media: "OBS_MEDIA_STATE_STOPPED", amp: 0.5 });
   const inputs = {
     mic: input("wasapi_input_capture", true), quran: input("ffmpeg_source", true),
-    title: input("browser_source", true), Camera: input("dshow_input", false),
+    title: input("browser_source", true), verses: input("browser_source", true), Camera: input("dshow_input", false),
   };
   for (const name of missing) {
     delete scenes[name];
@@ -32,7 +32,7 @@ function createState({ missing = [], studio = false }) {
   const transitions = [["Snijden", "cut_transition", true], ["Vervagen", "fade_transition", false], ["Veeg", "swipe_transition", false]]
     .map(([transitionName, transitionKind, transitionFixed]) => ({ transitionName, transitionKind, transitionFixed }));
   return { scenes, groups, inputs, transitions, transition: "Veeg", duration: 300, program: Object.keys(scenes)[0],
-    preview: Object.keys(scenes)[0], streaming: false, studio, stalled: false };
+    filters: {}, preview: Object.keys(scenes)[0], streaming: false, studio, stalled: false };
 }
 
 class Fail extends Error { constructor(code, comment) { super(comment); this.code = code; } }
@@ -62,6 +62,15 @@ function handle(state, type, data) {
     case "SetInputVolume":
       if (!(data.inputVolumeMul >= 0 && data.inputVolumeMul <= 20)) fail(402, "Volume out of range.");
       audio().mul = data.inputVolumeMul; return;
+    case "SetInputAudioSyncOffset":
+      if (!(data.inputAudioSyncOffset >= -950 && data.inputAudioSyncOffset <= 20000)) fail(402, "Offset out of range.");
+      audio().offset = data.inputAudioSyncOffset; return;
+    case "CreateSourceFilter": case "SetSourceFilterSettings": {
+      if (!Object.hasOwn(state.inputs, data.sourceName)) fail(600, "No source was found.");
+      const id = data.sourceName + "/" + data.filterName;
+      if (type === "CreateSourceFilter" ? state.filters[id] : !state.filters[id]) fail(type === "CreateSourceFilter" ? 601 : 600, "Filter.");
+      state.filters[id] = { kind: data.filterKind, ...state.filters[id], ...data.filterSettings }; return;
+    }
     case "GetMediaInputStatus": return { mediaState: inputOf().media, mediaDuration: null, mediaCursor: null };
     case "TriggerMediaInputAction": {
       const i = inputOf(), action = String(data.mediaAction).replace("OBS_WEBSOCKET_MEDIA_INPUT_ACTION_", "");

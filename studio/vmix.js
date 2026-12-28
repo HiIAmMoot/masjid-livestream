@@ -1,7 +1,7 @@
 // vMix, over its HTTP API (Web Controller, port 8088). See index.js for what every function does.
 const DEFAULT_URL = "http://127.0.0.1:8088/api";
 
-function createVmix({ url, inputs: names, practice, log }) {
+function createVmix({ url, inputs: names, cameras = [], fps = 30, practice, log }) {
   const base = (process.env.VMIX_API || url || DEFAULT_URL).replace(/\/$/, "");
 
   let present = null; // the inputs at the last look
@@ -53,8 +53,9 @@ function createVmix({ url, inputs: names, practice, log }) {
   return {
     name: "vMix", practice, status, level,
     show: (name, { cut } = {}) => call(cut ? "CutDirect" : "Merge", cut ? { Input: name } : { Input: name, Duration: "1000" }),
-    // the title bar has overlay channel 1, the donation counter channel 2, so both can be on
-    overlay: (name, on) => call(`OverlayInput${name === names.title ? 1 : 2}${on ? "In" : "Out"}`, { Input: name }),
+    // the title bar has overlay channel 1, the donation counter 2, the verses 3
+    overlay: (name, on) => call(`OverlayInput${name === names.title ? 1 : name === names.verses ? 3 : 2}${on ? "In" : "Out"}`, { Input: name }),
+    async delay({ picture }) { for (const name of cameras) await call("SetFrameDelay", { Input: name, Value: String(Math.round(picture * fps)) }); },
     sound: (name, on) => call(on ? "AudioOn" : "AudioOff", { Input: name }),
     async play(name) { await call("Restart", { Input: name }); await call("AudioOn", { Input: name }); await call("Play", { Input: name }); },
     resume: (name) => call("Play", { Input: name }),

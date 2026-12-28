@@ -5,6 +5,8 @@
 //   /api/flyer     keep a flyer; /flyer/<name> shows it
 //   /api/looks     colours, texts, images       /api/youtube   put the title on YouTube, only after a click
 //   /api/level     loudness of the microphone   /api/qr        QR code
+//   /api/on        go to another livestream of this evening     /api/delay  how far the stream runs behind, from the agent
+//   /api/verse     the word that is recited: from quran/listen.js to verses.html
 // Run: node server/server.js [port]
 const http = require("http");
 const fs = require("fs");
@@ -18,6 +20,7 @@ const { createIshaTime } = require("./isha-time");
 const { createStudio } = require("../studio");
 const { createStreams, friday, KINDS } = require("./streams");
 const { createFundraiser } = require("./fundraiser");
+const { createVerse } = require("./verse");
 
 const PORT = Number(process.argv[2] || process.env.GRAPHICS_PORT) || 8765;
 const PAGES = path.join(masjid.ROOT, "graphics");
@@ -36,11 +39,21 @@ async function state(kind) {
   if (KINDS[now].night && !c.time && isha.ready()) Object.assign(c, { autoTime: true, time: (await isha.ishaTime(c.date)).time }); // nothing saved yet
   return { ...c, kinds: KINDS, time: now === "jumuah" ? j.time : c.time,
     // the jumuah time, for the agent and the dashboard, whatever livestream is on
+    prepared: streams.prepared(), delay: masjid.config().delay[now] || 0, verse: verse.status(),
     times: { jumuah: j.time }, ishaFromWebsite: !!isha.ready(), timesSource: j.source, timesError: j.error, looks: masjid.version(),
     links: masjid.config().links,
     // the jumuah next week: the time is today's (a website mostly shows the current week only)
     next: now === "jumuah" ? { date: friday(new Date(Date.now() + 7 * 864e5)), time: j.time } : null };
 }
+
+// How far the stream runs behind. The agent says what it really set; without an agent it is what masjid.json says.
+let delayed = null;
+function wait() {
+  const { delay } = masjid.config(), now = delayed && Date.now() - delayed.at < 30e3 ? delayed.seconds : delay.taraweeh || 0;
+  return now + delay.camera;
+}
+const verse = createVerse({ wait });
+
 // A saved Taraweeh with the time from the website follows the website
 async function refreshTaraweeh() {
   const c = streams.content("taraweeh");
@@ -116,7 +129,11 @@ let levels = null, studio = null, studioKey = "";
 function mic() {
   const s = masjid.config().studio, k = JSON.stringify(s);
   if (k !== studioKey) { if (studio) studio.close(); studioKey = k; studio = createStudio({ ...s, password: keys.env().OBS_PASSWORD, log() {} }); }
-  return studio.level(s.inputs.mic);
+  return studio.level(s.inputs.mic).then(async (l) => {
+    if (l.level) return l;
+    const later = await studio.level(s.inputs.micDelayed);   // the one in use when the stream runs behind
+    return later.level ? later : l;
+  });
 }
 function startLevels() {
   if (levels) return;
@@ -168,6 +185,14 @@ async function handle(req, res) {
   }
   if (p === "/api/suggest" && post) return own(req, res, JSON_ONLY) && answer(async () => { try { return await suggest(await json(req)); } catch (e) { return { suggestion: null, error: String(e.message || e) }; } });
   if (p === "/api/content" && post) return own(req, res, JSON_ONLY) && answer(async () => { return save(await json(req)); });
+  if (p === "/api/on" && post) return own(req, res, JSON_ONLY) && answer(async () => { streams.choose((await json(req)).kind); return state(); });
+  if (p === "/api/delay" && post) return own(req, res, JSON_ONLY) && answer(async () => { const { seconds } = await json(req); if (!(seconds >= 0 && seconds <= 15)) throw new Error("Invalid data"); delayed = { seconds, at: Date.now() }; return { ok: true }; });
+  if (p === "/api/verse" && post) return own(req, res, JSON_ONLY) && answer(async () => verse.hear(await json(req)));
+  if (p === "/api/verse") {
+    res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store", connection: "keep-alive" });
+    req.on("close", () => verse.leave(res));
+    return verse.listen(res);
+  }
   if (p === "/api/isha" && !post) return answer(() => { const d = url.searchParams.get("date"); if (!/^\d{4}-\d\d-\d\d$/.test(d || "") || Number.isNaN(+new Date(d + "T12:00:00"))) throw new Error("Pick a date"); return isha.ishaTime(d); });
   if (p === "/api/flyer" && post) return own(req, res, /^image\//i) && answer(async () => streams.saveFlyer(await body(req, 25e6)));
   if (p === "/api/youtube" && !post) return answer(async () => {

@@ -8,7 +8,7 @@ const METERS_IDLE = 5e3; // stop asking this long after the last level()
 const MEDIA = ["ffmpeg_source", "vlc_source"];
 const DOWN = "OBS not reachable", SLOW = "OBS not responding", DENIED = "OBS password is wrong";
 
-function createObs({ url, password, inputs: names, practice, log }) {
+function createObs({ url, password, inputs: names, cameras = [], practice, log }) {
   const address = process.env.OBS_URL || url || DEFAULT_URL;
   const fades = new Map(); // input name -> the fade running on it
   let current = null, seq = 0, idle = null;
@@ -130,7 +130,7 @@ function createObs({ url, password, inputs: names, practice, log }) {
         }
       }));
       const overlays = [];
-      if (program) await Promise.all([names.title, names.fundraiser].filter((n) => kinds.has(n)).map(async (n) => {
+      if (program) await Promise.all([names.title, names.fundraiser, names.verses].filter((n) => kinds.has(n)).map(async (n) => {
         if ((await find(ask, program, n, true)).some((f) => f.seen)) overlays.push(n);
       }));
       return { ok: true, version: version.obsVersion, streaming: stream.outputActive, program, overlays, inputs };
@@ -243,6 +243,17 @@ function createObs({ url, password, inputs: names, practice, log }) {
       .finally(() => { if (fades.get(name) === job) fades.delete(name); });
   }
 
+  // The sound has a delay of its own in OBS; a camera gets a filter for it, made the first time
+  const FILTER = "Stream delay";
+  const delay = ({ picture, sound }) => act(`delay ${picture} s`, async () => {
+    for (const sourceName of cameras) {
+      const filter = { sourceName, filterName: FILTER, filterSettings: { delay_ms: Math.round(picture * 1000) } };
+      try { await request("SetSourceFilterSettings", filter); }
+      catch (e) { if (e.code !== 600) throw e; await request("CreateSourceFilter", { ...filter, filterKind: "async_delay_filter" }); }
+    }
+    await request("SetInputAudioSyncOffset", { inputName: names.mic, inputAudioSyncOffset: Math.round(sound * 1000) });
+  });
+
   async function stream(on) {
     if (on && process.env.STUDIO_NO_STREAM) return log("[trial] StartStream blocked");
     await act(`${on ? "start" : "stop"} stream`, async () => {
@@ -254,7 +265,7 @@ function createObs({ url, password, inputs: names, practice, log }) {
   }
 
   return {
-    name: "OBS", practice, status, level, show, overlay, fade, stream,
+    name: "OBS", practice, status, level, show, overlay, delay, fade, stream,
     sound: (name, on) => act(`sound ${on ? "on" : "off"} ${name}`, () => mute(name, !on)),
     play: (name) => act(`play ${name}`, async () => { await mute(name, false); await media(name, "RESTART"); }),
     resume: (name) => act(`resume ${name}`, async () => {

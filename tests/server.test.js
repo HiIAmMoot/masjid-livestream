@@ -42,6 +42,22 @@ test("date and time decide which one is on, not what was saved last", (t) => {
   for (const [now, want] of [["08T10:00", "lecture"], ["08T23:00", "lecture"], ["09T10:00", "eid"], ["10T08:30", "eid"], ["10T15:00", "eid"], ["10T16:10", "fundraiser"], ["11T01:00", "fundraiser"], ["11T07:00", "jumuah"], ["12T12:45", "jumuah"], ["12T20:00", "jumuah"]]) { at(`2027-03-${now}:00`); assert.equal(s.current("12:45"), want, now); }
 });
 
+test("a lecture before Taraweeh: the operator goes to the next one", (t) => {
+  const { s, at, again } = setup(t, "2027-02-10T15:00:00"), night = { ...TEXT, titleNl: "", titleAr: "", date: "2027-02-10", time: "20:15", night: 3, readingNl: "Warsh", readingAr: "ورش عن نافع" };
+  s.save("lecture", { ...TEXT, date: "2027-02-10", time: "19:00" });
+  s.save("taraweeh", night);
+  assert.deepEqual(s.prepared().map((p) => p.kind), ["lecture", "taraweeh"]);
+  for (const now of ["15:00", "17:30", "19:00", "20:15", "21:30"]) { at(`2027-02-10T${now}:00`); assert.equal(s.current("12:45"), "lecture", now); }
+  s.choose("taraweeh");
+  assert.equal(s.current("12:45"), "taraweeh"); assert.equal(again().current("12:45"), "taraweeh", "survives a restart");
+  s.save("lecture", { ...TEXT, date: "2027-02-10", time: "19:00" }); assert.equal(s.current("12:45"), "taraweeh", "saving something else does not go back");
+  s.choose("lecture"); assert.equal(s.current("12:45"), "lecture"); s.choose("taraweeh");
+  assert.throws(() => s.choose("eid"), /Not prepared/); assert.throws(() => s.choose("__proto__"), /Not prepared/);
+  at("2027-02-11T02:00:00"); assert.equal(s.current("12:45"), "taraweeh", "past midnight");
+  at("2027-02-11T15:00:00"); assert.equal(s.current("12:45"), "jumuah", "the choice is for one evening");
+  const c = s.content("taraweeh"); assert.deepEqual([c.night, c.readingNl, c.readingAr], [4, "Warsh", "ورش عن نافع"], "the next night is ready");
+});
+
 test("last week's jumuah title is gone", (t) => {
   const { s, at } = setup(t, "2026-12-30T10:00:00");
   s.save("jumuah", TEXT);

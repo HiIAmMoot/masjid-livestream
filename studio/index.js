@@ -16,11 +16,14 @@
 //   pause(name)
 //   volume(name, value)       0..100, at once
 //   fade(name, value, ms)     slide to a volume; returns at once
+//   delay({ picture, sound }) seconds the cameras and the microphone run behind. In vMix the sound of an input cannot be set
+//                             from outside: there a second microphone input (micDelayed) has it, and the agent swaps the two
 //   stream(on)                start or stop the stream
 //   level(name)               loudness of an input now: { level: 0..1 or null, source }. Never throws.
 //   close()                   let go of the connection
 // An action throws an Error with a short message when it did not work.
-// `inputs` = { intro, picture, title, fundraiser, outro, mic, quran }: the names used in the vMix preset or OBS scene collection.
+// `cameras` = names of the camera inputs; `fps` = frames per second of the vMix preset.
+// `inputs` = { intro, picture, title, fundraiser, verses, outro, mic, micDelayed, quran }: the names used in the vMix preset or OBS scene collection.
 // STUDIO_NO_STREAM=1: a trial in the real program that can never go live.
 
 const TYPES = { vmix: () => require("./vmix").createVmix, obs: () => require("./obs").createObs };

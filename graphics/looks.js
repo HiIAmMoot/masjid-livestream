@@ -19,7 +19,7 @@ const FONTS = { text: ["Text", ["Fustat"]], arabic: ["Arabic", ["Naskh", "Amiri"
 const IMAGES = { logo: "Logo", emblem: "Emblem", pattern: "Pattern", thumbnail: "Thumbnail photo" };
 const LINKS = { whatsapp: "WhatsApp channel", instagram: "Instagram", facebook: "Facebook", website: "Website" };
 const TEXT_NAMES = { soon: "Before the start", left: "Above the countdown", thanks: "Thank you", connect: "Above the QR codes", website: "Under the website",
-  follow: "Follow", whatsapp: "WhatsApp", dayHour: "Days and hours, short", night: "Ramadan night" };
+  follow: "Follow", whatsapp: "WhatsApp", dayHour: "Days and hours, short", night: "Ramadan night", juz: "Juz" };
 const FUND_NAMES = { Goal: "Goal", Raised: "Raised", Of: "Of", Donate: "Above the account", Pay: "Above the donate code", Actions: "Actions", Sponsors: "Sponsors", PerSponsor: "Per sponsor" };
 const KIND_NAMES = { Kicker: "What it is", Card: "Above the clock", Time: "Above the start time", Now: "When it starts", Word: "Large word at the start", Next: "Next time" };
 

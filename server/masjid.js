@@ -12,7 +12,7 @@ const EXAMPLE = path.join(ROOT, "example");
 const FILE = () => (fs.existsSync(path.join(DIR, "masjid.json")) ? path.join(DIR, "masjid.json") : path.join(EXAMPLE, "masjid.json"));
 const IMAGES = { logo: "Logo", emblem: "Emblem", pattern: "Pattern", thumbnail: "Thumbnail photo" };
 const TYPES = { png: "image/png", svg: "image/svg+xml", jpg: "image/jpeg", webp: "image/webp" };
-const INPUTS = { intro: "INTRO", picture: "NO-CAMERA", title: "TITLE-BAR", fundraiser: "FUNDRAISER", outro: "OUTRO", mic: "MIC", quran: "QURAN" };
+const INPUTS = { intro: "INTRO", picture: "NO-CAMERA", title: "TITLE-BAR", fundraiser: "FUNDRAISER", outro: "OUTRO", mic: "MIC", quran: "QURAN", verses: "VERSES", micDelayed: "MIC-DELAYED" };
 const LINKS = ["whatsapp", "instagram", "facebook", "website"];
 const read = (file) => JSON.parse(fs.readFileSync(file, "utf8").replace(/^\uFEFF/, ""));
 const text = (s, max, what) => { if (typeof s !== "string" || [...s].length > max) throw new Error(`${what}: text of at most ${max} characters`); return s.trim(); };
@@ -37,12 +37,19 @@ function complete(c) {
   for (const [k, [min, max]] of Object.entries({ introMinutes: [1, 30], pictureSeconds: [0, 600], endSeconds: [5, 600], outroMinutes: [30, 110] })) {
     if (!(timing[k] >= min && timing[k] <= max)) throw new Error(`Timing ${k}: ${min} to ${max}`);
   }
+  // Seconds the stream runs behind, per kind of livestream; camera: how much later the picture is than the sound by itself
+  const delay = { camera: 0, ...c.delay };
+  for (const [k, v] of Object.entries(delay)) if (!(typeof v === "number" && v >= 0 && v <= (k === "camera" ? 2 : 15))) throw new Error(`Delay ${k}: 0 to ${k === "camera" ? 2 : 15}`);
+  studio.cameras = studio.cameras || [];
+  if (!Array.isArray(studio.cameras) || studio.cameras.some((x) => typeof x !== "string")) throw new Error("Studio: cameras is a list of names");
+  studio.fps = studio.fps || 30;
+  if (!(studio.fps >= 10 && studio.fps <= 120)) throw new Error("Studio: fps from 10 to 120");
   // a donation overlay of the masjid's own: a page in masjid/graphics, used exactly as it is
   const overlay = (c.fundraiser || {}).overlay;
   if (overlay !== undefined && !/^[\w-]+(\/[\w-]+)*\.html$/.test(overlay)) throw new Error("Fundraiser overlay: a page in masjid/graphics, like my-overlay/index.html");
   return { ...c, name: text(c.name || "", 60, "Name"), nameAr: text(c.nameAr || "", 60, "Arabic name"), language,
     languageName: c.languageName || new Intl.DisplayNames("en", { type: "language" }).of(language),
-    currency: c.currency || "EUR", studio, timing, labels, links, looks: theme.check(c.looks), speakers: c.speakers || [], fundraiser: c.fundraiser || {}, jumuah: c.jumuah || {}, taraweeh: c.taraweeh || {}, youtube: c.youtube || {}, listener: c.listener || {} };
+    currency: c.currency || "EUR", studio, delay, timing, labels, links, looks: theme.check(c.looks), speakers: c.speakers || [], fundraiser: c.fundraiser || {}, jumuah: c.jumuah || {}, taraweeh: c.taraweeh || {}, youtube: c.youtube || {}, listener: c.listener || {} };
 }
 
 let last = { stamp: "", value: null };
@@ -85,9 +92,11 @@ function version() {
   if (fs.existsSync(own)) h.update(String(fs.statSync(own).mtimeMs));
   return h.digest("hex").slice(0, 10);
 }
+// the QR code at Taraweeh
+const donate = () => { const d = String(config().taraweeh.donate || ""); return /^https?:\/\//i.test(d) ? d : ""; };
 function shown() {
   const { name, nameAr, language, languageName, currency, labels, links, looks, speakers } = config();
-  return { name, nameAr, language, languageName, currency, labels, links, looks, speaker: speakers[0] || ["", ""] };
+  return { name, nameAr, language, languageName, currency, labels, links, looks, speaker: speakers[0] || ["", ""], donate: donate() };
 }
 // standard: the standard texts, for "reset" on the Looks page
 const forPages = () => ({ ...shown(), standard: LABELS[config().language] || LABELS.en, ratio: ratio(), version: version(), ownOverlay: !!config().fundraiser.overlay, controlPort: Number(process.env.AGENT_PORT) || 8766 });   // for the pages: nothing about the studio or keys

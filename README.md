@@ -5,7 +5,7 @@ One package for every livestream of a masjid, with **vMix or OBS**.
 | Livestream | Screens | Runs by itself |
 |---|---|---|
 | Jumuah | intro with countdown, title bar, no camera, outro, thumbnail | yes, if you switch it on |
-| Taraweeh | the same, with the night | yes, if you switch it on |
+| Taraweeh | the same, with the night, plus the verse that is recited, reciter, qira'a, surah and juz | yes, if you switch it on |
 | Lecture | the same | buttons |
 | Fundraiser | the same, plus a donation counter over the picture | buttons |
 | Eid prayer | the same | buttons |
@@ -44,14 +44,16 @@ Use these names, or put your own in `masjid.json` under `studio.inputs`. Browser
 | NO-CAMERA | browser, or your camera | http://localhost:8765/no-camera.html |
 | TITLE-BAR | browser, transparent | http://localhost:8765/title-bar.html |
 | FUNDRAISER | browser, transparent | http://localhost:8765/fundraiser.html |
+| VERSES | browser, transparent; only for Taraweeh | http://localhost:8765/verses.html |
 | OUTRO | browser | http://localhost:8765/outro.html |
 | MIC | microphone or mixing desk | |
 | QURAN | sound file before the jumuah | |
+| MIC-DELAYED | vMix only: the microphone again, for a stream that runs behind | |
 
-**vMix**: switch on Settings > Web Controller (port 8088). Title bar and donations use overlay channels 1 and 2. One takes the other away: both are at the bottom.
+**vMix**: switch on Settings > Web Controller (port 8088). Title bar, donations and verses use overlay channels 1, 2 and 3. One takes the other away: all are at the bottom.
 
 **OBS** (28 or newer): Tools > WebSocket Server Settings, enable it and put the password in `keys/.env`.
-INTRO, NO-CAMERA and OUTRO are scenes. TITLE-BAR and FUNDRAISER are browser sources in the scenes that should show them, with "Shutdown source when not visible" on.
+INTRO, NO-CAMERA and OUTRO are scenes. TITLE-BAR, FUNDRAISER and VERSES are browser sources in the scenes that should show them, with "Shutdown source when not visible" on.
 Set the microphone under Settings > Audio, and switch "Restart playback when source becomes active" off for QURAN.
 
 A trial that can never go live: start with `STUDIO_NO_STREAM=1`.
@@ -82,7 +84,41 @@ Taraweeh counts down to the adhan of Isha. You type that time in, or it comes fr
 - `"taraweeh": { "source": "table", "url": "https://…", "column": "Isha" }`: a page with a table, one row per day; `column` is the heading of the Isha column
 - `"taraweeh": { "source": "json", "url": "https://…", "field": "days.{date}.isha" }`: `{date}` becomes `2027-02-10`
 
+`"donate": "https://…"` next to it shows a QR code under the night.
+
 `language` has standard texts for `en` and `nl`. For another language, fill in the texts on the Looks page once.
+
+## Taraweeh: the verse on the screen
+
+The package hears which word is recited, with [Tilawa](https://github.com/yazinsai/tilawa), on the stream PC itself: no sound leaves it.
+It only follows. It never looks at mistakes and never shows any. The bar goes away by itself in the ruku, the sujud and between prayers.
+The text is that of Hafs, also when the imam recites another qira'a; following still works then.
+
+1. In the folder `quran`: `npm install`. [ffmpeg](https://ffmpeg.org) has to be on the PC too. The first time, the model (39 MB) is downloaded.
+2. In `masjid.json`: `"listener": { "mic": "name of the microphone in Windows" }`, then start the package again.
+3. Per evening on the dashboard: night, reciter and qira'a. The night counts on by itself.
+
+A recording as a trial, at real speed: `node quran/listen.js --file night.wav`
+
+## A stream that runs behind
+
+A word is known about a second after it is said. When the stream runs a little behind, the word lights up as viewers hear it.
+Seconds per kind of livestream; one that is not named stays as close to live as it can. `camera` is how much later your cameras are than the sound by themselves (0 with SDI):
+
+```json
+"delay": { "camera": 0.25, "taraweeh": 2 },
+"studio": { "type": "vmix", "cameras": ["CAMERA 1", "CAMERA 2"], "fps": 30 }
+```
+
+- **vMix** cannot change the delay of a sound from outside. So add the microphone a second time with the name MIC-DELAYED and give it, in its settings, the delay of `taraweeh` plus `camera` (2.25 seconds here). MIC keeps only `camera`. The control page picks the right one.
+- **OBS** needs nothing extra.
+
+Without the cameras or MIC-DELAYED nothing runs behind, and the control page says so.
+
+## A lecture and then Taraweeh
+
+Prepare both on the dashboard, for the same date. The control page then shows both under **On now**. A click goes to the other one: screens, verses and delay change, the stream and the microphone stay on.
+Until that click the first one stays on, also when the time of the second has come.
 
 ## Going further than the Looks page
 
@@ -146,5 +182,6 @@ The rules are in [LICENSE.md](LICENSE.md) (PolyForm Noncommercial 1.0.0).
 
 A masjid may pay somebody to install, adapt or run it for that masjid, as long as the software itself stays free.
 
+The Quran text on the verse bar comes unchanged from the [Tanzil Project](https://tanzil.net) (CC BY 3.0), as delivered with Tilawa (MIT).
 The fonts have a licence of their own: [OFL.txt](graphics/assets/fonts/OFL.txt).
 The donation counter loads [p5.js](https://p5js.org) (LGPL 2.1) and [qr-code-styling](https://github.com/kozakdenys/qr-code-styling) (MIT) from the internet.

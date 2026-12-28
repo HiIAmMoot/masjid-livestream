@@ -1,0 +1,9 @@
+{
+  "name": "masjid-livestream-quran",
+  "private": true,
+  "description": "Follows the recitation at Taraweeh. Optional: only needed for the verse bar",
+  "dependencies": {
+    "@tilawa/core": "3.0.0",
+    "onnxruntime-node": "1.31.1"
+  }
+}

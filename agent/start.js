@@ -20,6 +20,9 @@ const PROGRAMS = [
 const { mic } = masjid.config().listener;
 if (mic && fs.existsSync(PYTHON)) PROGRAMS.push(["listener", PYTHON, ["-X", "utf8", path.join(ROOT, "listener", "listen.py")], { MIC: mic, AGENT_URL: `http://127.0.0.1:${process.env.AGENT_PORT || 8766}` }]);
 
+// Optional: follows the recitation at Taraweeh for the verse bar. Asleep until an hour before Isha.
+if (mic && fs.existsSync(path.join(ROOT, "quran", "node_modules", "@tilawa", "core"))) PROGRAMS.push(["quran", process.execPath, [path.join(ROOT, "quran", "listen.js")]]);
+
 function run(name, program, args, env) {
   const p = spawn(program, args, { windowsHide: true, stdio: ["ignore", "ignore", "pipe"], env: { ...process.env, ...env } });
   log(`${name} started (pid ${p.pid})`);

@@ -32,7 +32,7 @@ test("the texts the pages make themselves", () => {
     const s = source(f), found = [];
     for (const re of [/(?<![\w.])t\("([^"]+)"/g, /(?<![\w.])t\(`([^`]+)`/g, /say\([^,()]+, "([^"]+)"/g, /new Error\("([^"]+)"/g, /\? "([^"]+)" : /g]) found.push(...[...s.matchAll(re)].map((m) => literal(m[1])));
     // class names, orders and the like, never shown
-    const code = /^(error|onair|on|live|end|now|own|big|sans|over|night|title|focus|milestones|actions|raised|base|custom|auto|decimal|numeric|sponsors|false|Geduld in moeilijke tijden|\.png.*|https?:.*| dir=.*)$/;
+    const code = /^(error|onair|on|live|active|end|now|own|big|sans|over|night|title|focus|milestones|actions|raised|base|custom|auto|decimal|numeric|sponsors|false|Geduld in moeilijke tijden|\.png.*|https?:.*| dir=.*)$/;
     assert.deepEqual(missing(found.filter((x) => !code.test(x))), [], f);
   }
   // lists of names in looks.js and the kinds and steps the server sends
@@ -45,7 +45,7 @@ test("the texts the pages make themselves", () => {
 
 test("the errors the server and the studio can send", () => {
   // only at the start or when logging in, in a console
-  const console_ = /^(HTTP |Workers AI|Studio:|Timing |Fundraiser overlay|masjid\.json: |Google|Login cancelled|The YouTube checkbox|No login within|YT_API_BASE|Unknown studio)/;
+  const console_ = /^(HTTP |Workers AI|Studio:|Timing |Delay |Fundraiser overlay|masjid\.json: |Google|Login cancelled|The YouTube checkbox|No login within|YT_API_BASE|Unknown studio)/;
   for (const f of ["server/streams.js", "server/masjid.js", "server/fundraiser.js", "server/isha-time.js", "server/jumuah-time.js", "server/server.js", "server/youtube.js", "graphics/theme.js", "studio/vmix.js", "studio/obs.js", "agent/agent.js"]) {
     const found = [...source(f).matchAll(/(?:Error|problem|refuse)\((?:\d+, )?(?:"([^"]+)"|`([^`]+)`)/g)].map((m) => literal(m[1] || m[2])).map((s) => s.replace(/^: |: node server.*/g, "")); // a command stays as it is
     assert.deepEqual(missing(found.filter((s) => !console_.test(s))), [], f);

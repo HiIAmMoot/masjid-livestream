@@ -29,14 +29,15 @@
   };
   const pad = (n) => String(n).padStart(2, "0"), d = new Date();
   function day(kind) { const x = new Date(d); if (kind === "jumuah") x.setDate(x.getDate() + (5 - x.getDay() + 7) % 7); return `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`; }
-  function screens(kind, { night, flyer, countdown }) {
+  function screens(kind, { night, flyer, countdown, readings }) {
     const [titles, ar, time] = SAMPLE[kind] || [["", ""], "", "20:00"], date = day(kind), [h, m] = time.split(":").map(Number), before = h * 60 + m - 4;
     const [own, arabic] = MASJID.speaker || ["", ""];
     const q = new URLSearchParams({ kind, date, time, titleNl: titles[MASJID.language === "nl" ? 1 : 0], titleAr: ar, speakerNl: own, speakerAr: arabic, showTitle: "1" });
     if (night) q.set("night", "12");
+    if (readings) [["readingNl", 0], ["readingAr", 1]].forEach(([k, i]) => q.set(k, readings[0][i]));
     const at = (minutes) => `&now=${date}T${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}:20`;
     return [["Intro", `intro.html?${q}${at(before)}`, ""], ...(flyer ? [["Intro with a flyer", `intro.html?${q}&flyer=sample${at(before)}`, ""]] : []), ...(countdown === false ? [] : [["Intro at the start time", `intro.html?${q}${at(before + 5)}`, ""]]), ["No camera", `no-camera.html?mic=demo&${q}`, ""],
-      ["Title bar", `title-bar.html?${q}`, "over"], ...(kind === "fundraiser" ? [["Donations", "fundraiser.html?demo", "over"]] : []),
+      ["Title bar", `title-bar.html?${q}`, "over"], ...(kind === "fundraiser" ? [["Donations", "fundraiser.html?demo", "over"]] : []), ...(readings ? [["Verses", `verses.html?verse=sample&${q}`, "over"]] : []),
       ["Outro", `outro.html?${q}`, ""], ["Thumbnail", `thumbnail.html?${q}`, "thumb"]];
   }
   function add(id, name, list) {

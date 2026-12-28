@@ -2,7 +2,7 @@
 // The countdown runs to the adhan at the jumuah and Taraweeh (Isha); a lecture has none.
 // Every kind of livestream has its own <kind>Kicker (what it is), Card (above the clock), Time, Now and Word (when it starts), Next (outro).
 const ar = {
-  soon: "بعد لحظات", left: "متبقي", thanks: "جزاكم الله خيرا", connect: "ابقوا على تواصل", website: "", follow: "", whatsapp: "", dayHour: "", night: "الليلة",
+  soon: "بعد لحظات", left: "متبقي", thanks: "جزاكم الله خيرا", connect: "ابقوا على تواصل", website: "", follow: "", whatsapp: "", dayHour: "", night: "الليلة", juz: "الجزء",
   jumuahKicker: "خطبة الجمعة", jumuahCard: "صلاة الجمعة", jumuahTime: "موعد الأذان", jumuahNow: "حان وقت الأذان", jumuahWord: "الله أكبر", jumuahNext: "الجمعة القادمة",
   lectureKicker: "محاضرة", lectureCard: "محاضرة", lectureTime: "البداية", lectureNext: "المحاضرة القادمة",
   fundraiserKicker: "حملة تبرعات", fundraiserCard: "حملة تبرعات", fundraiserTime: "البداية", fundraiserNow: "نبدأ الآن", fundraiserWord: "بسم الله", fundraiserNext: "البث القادم",
@@ -11,7 +11,7 @@ const ar = {
   fundGoal: "الهدف", fundRaised: "تم جمعه", fundOf: "من", fundDonate: "تبرع الآن", fundPay: "تبرع", fundActions: "المبادرات", fundSponsors: "الداعمون", fundPerSponsor: "لكل داعم",
 };
 const nl = {
-  soon: "Over enkele ogenblikken", left: "Nog", thanks: "Bedankt voor het kijken", connect: "Blijf verbonden", website: "Gebedstijden, nieuws en meer", follow: "Volg", whatsapp: "WhatsApp-kanaal", dayHour: "d u", night: "Nacht",
+  soon: "Over enkele ogenblikken", left: "Nog", thanks: "Bedankt voor het kijken", connect: "Blijf verbonden", website: "Gebedstijden, nieuws en meer", follow: "Volg", whatsapp: "WhatsApp-kanaal", dayHour: "d u", night: "Nacht", juz: "Juz",
   jumuahKicker: "Vrijdagpreek", jumuahCard: "Vrijdaggebed", jumuahTime: "Adhan om", jumuahNow: "De adhan begint", jumuahNext: "Volgende vrijdagpreek",
   lectureKicker: "Lezing", lectureCard: "Lezing", lectureTime: "Aanvang", lectureNext: "Volgende lezing",
   fundraiserKicker: "Benefiet", fundraiserCard: "Benefiet", fundraiserTime: "Aanvang", fundraiserNow: "We beginnen", fundraiserNext: "Volgende uitzending",
@@ -20,7 +20,7 @@ const nl = {
   fundGoal: "Doel", fundRaised: "opgehaald", fundOf: "van", fundDonate: "Doneer nu!", fundPay: "Betaalverzoek", fundActions: "Acties", fundSponsors: "Dragers", fundPerSponsor: "per drager",
 };
 const en = {
-  soon: "Starting shortly", left: "Starts in", thanks: "Thank you for watching", connect: "Stay connected", website: "Prayer times, news and more", follow: "Follow", whatsapp: "WhatsApp channel", dayHour: "d h", night: "Night",
+  soon: "Starting shortly", left: "Starts in", thanks: "Thank you for watching", connect: "Stay connected", website: "Prayer times, news and more", follow: "Follow", whatsapp: "WhatsApp channel", dayHour: "d h", night: "Night", juz: "Juz",
   jumuahKicker: "Friday sermon", jumuahCard: "Friday prayer", jumuahTime: "Adhan at", jumuahNow: "The adhan begins", jumuahNext: "Next Friday sermon",
   lectureKicker: "Lecture", lectureCard: "Lecture", lectureTime: "Starts at", lectureNext: "Next lecture",
   fundraiserKicker: "Fundraiser", fundraiserCard: "Fundraiser", fundraiserTime: "Starts at", fundraiserNow: "We are starting", fundraiserNext: "Next livestream",

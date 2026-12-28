@@ -26,18 +26,22 @@ const KINDS = { jumuah: { name: "Jumuah" }, lecture: { name: "Lecture" }, tarawe
 const FRIDAY = { kind: "jumuah", date: "2027-01-01", time: "12:45" };
 
 // studio: "vmix" or "obs"; live: what the graphics server says is on
-async function setup(t, { studio = "vmix", live = FRIDAY, clock, speed = 60, automatic = [], missing = "" }) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "livestream-")), names = studio === "obs" ? { intro: "intro", picture: "picture", title: "title", outro: "outro", mic: "mic", quran: "quran" } : {};
+async function setup(t, { studio = "vmix", live = FRIDAY, clock, speed = 60, automatic = [], missing = "", delay, next }) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "livestream-")), names = studio === "obs" ? { verses: "verses", intro: "intro", picture: "picture", title: "title", outro: "outro", mic: "mic", quran: "quran" } : {};
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  fs.writeFileSync(path.join(dir, "masjid.json"), JSON.stringify({ name: "Test", language: "en", studio: { type: studio, inputs: names }, jumuah: { source: "fixed", time: "12:45" } }));
-  const graphics = http.createServer((q, r) => r.end(JSON.stringify({ ...live, kinds: KINDS, times: { jumuah: "12:45" }, timesSource: "test" })));
+  fs.writeFileSync(path.join(dir, "masjid.json"), JSON.stringify({ name: "Test", language: "en", studio: { type: studio, inputs: names, cameras: [studio === "obs" ? "Camera" : "CAMERA"] }, delay, jumuah: { source: "fixed", time: "12:45" } }));
+  const posts = [];
+  const graphics = http.createServer(async (q, r) => {
+    if (q.method === "POST") { let b = ""; for await (const d of q) b += d; posts.push([q.url, JSON.parse(b)]); if (q.url === "/api/on") live = { ...live, ...next }; }
+    r.end(JSON.stringify({ ...live, kinds: KINDS, times: { jumuah: "12:45" }, timesSource: "test" }));
+  });
   await new Promise((r) => graphics.listen(0, "127.0.0.1", r));
   t.after(() => { graphics.close(); graphics.closeAllConnections(); });
   const port = await freePort(), env = { AGENT_PORT: port, GRAPHICS_URL: `http://127.0.0.1:${graphics.address().port}`, MASJID_DIR: dir, KEYS_DIR: dir, AGENT_LOGS: path.join(dir, "logs"),
     AGENT_STATE: path.join(dir, "state.json"), AGENT_CLOCK: clock, AGENT_SPEED: speed };
-  let calls;
+  let calls, obs;
   if (studio === "obs") {
-    const obs = await startFakeObs(); t.after(() => obs.close());
+    obs = await startFakeObs(); t.after(() => obs.close());
     env.OBS_URL = obs.url;
     calls = async () => obs.calls.filter((c) => !/^(Get|Identify|Reidentify)/.test(c.type)).map(({ type, data }) =>
       type === "SetCurrentProgramScene" ? "show " + data.sceneName : type === "SetInputMute" ? `sound ${data.inputName} ${data.inputMuted ? "off" : "on"}`
@@ -56,7 +60,7 @@ async function setup(t, { studio = "vmix", live = FRIDAY, clock, speed = 60, aut
   await until(async () => { const s = await status(); return s && s.studio.ok; }, "agent and studio");
   const press = async (action, extra) => (await fetch(url + "/api/do", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action, ...extra }) })).json();
   const step = (id, want) => until(async () => { const s = (await status()).steps.find((x) => x.id === id); return s && s.status === want && s; }, `${id} ${want}`);
-  return { status, press, step, calls };
+  return { status, press, step, calls, posts, raw: async () => (studio === "obs" ? obs : await json(env.VMIX_API.replace("/api", "/calls"))) };
 }
 // in this order, other calls may be in between
 function inOrder(calls, wanted) {
@@ -122,6 +126,46 @@ test.describe("livestreams", { concurrency: 8 }, () => {
     const calls = await a.calls();
     inOrder(calls, ["show INTRO", "sound MIC off", "stream on", "sound MIC on", "show NO-CAMERA"]);
     assert.ok(!calls.includes("sound QURAN on"));
+  });
+
+  // A lecture first, close to live; then Taraweeh further behind. One button, the stream stays on
+  const EVENING = { live: { kind: "lecture", date: "2027-02-10", time: "19:00", prepared: [{ kind: "lecture", name: "Lecture", time: "19:00" }, { kind: "taraweeh", name: "Taraweeh", time: "20:15" }] },
+    next: { kind: "taraweeh", time: "20:15" }, clock: "2027-02-10T20:12:00", automatic: ["taraweeh"], delay: { camera: 0.25, taraweeh: 2 } };
+  test("from the lecture to Taraweeh on vmix", async (t) => {
+    const a = await setup(t, EVENING);
+    for (const x of ["picture", "mic", "title"]) await a.press(x);
+    await a.press("stream", { on: true });
+    await until(async () => new Date((await a.status()).now) > new Date("2027-02-10T20:17:00"), "past the Isha adhan");
+    assert.ok(!(await a.calls()).includes("show INTRO"), "Taraweeh does not break into the lecture by itself");
+    const s = await a.press("switch", { kind: "taraweeh" });
+    assert.deepEqual([s.kind, s.delay, s.studio.streaming, s.studio.mic, s.studio.title, s.studio.verses], ["taraweeh", { seconds: 2, error: null }, true, true, false, true]);
+    await sleep(700); // a few more rounds of the loop: still no intro and the mic stays on
+    const raw = await a.raw(), after = raw.slice(raw.findIndex((c) => c.fn === "SetFrameDelay" && c.value === "60"));
+    assert.ok(after.length, "cameras 2 s behind at 30 frames a second");
+    assert.deepEqual(after.map((c) => [c.fn, c.input]), [["SetFrameDelay", "CAMERA"], ["AudioOn", "MIC-DELAYED"], ["AudioOff", "MIC"], ["OverlayInput3In", "VERSES"]]);
+    assert.ok(!raw.some((c) => /StopStreaming|^Merge$/.test(c.fn) && c.input === "INTRO"));
+    assert.ok(a.posts.some(([url, b]) => url === "/api/delay" && b.seconds === 2), "the verse bar knows");
+    await a.press("mic");
+    assert.equal((await a.status()).studio.mic, false);
+    assert.equal((await a.raw()).at(-1).input, "MIC-DELAYED");
+  });
+
+  test("from the lecture to Taraweeh on obs", async (t) => {
+    const a = await setup(t, { ...EVENING, studio: "obs" });
+    await a.press("stream", { on: true });
+    const s = await a.press("switch", { kind: "taraweeh" }), { state } = await a.raw();
+    assert.deepEqual([s.kind, s.delay, s.studio.streaming], ["taraweeh", { seconds: 2, error: null }, true]);
+    assert.deepEqual([state.inputs.mic.offset, state.filters["Camera/Stream delay"].delay_ms, state.filters["Camera/Stream delay"].kind], [2250, 2000, "async_delay_filter"]);
+    await a.press("panic"); // the filter is there now: only its setting changes, and the mic is still the same one
+    assert.equal(state.inputs.mic.muted, true);
+  });
+
+  test("without a delayed microphone nothing runs behind", async (t) => {
+    const a = await setup(t, { ...EVENING, missing: "MIC-DELAYED" });
+    await a.press("mic");
+    const s = await a.press("switch", { kind: "taraweeh" });
+    assert.deepEqual([s.delay.seconds, s.delay.error, s.studio.mic], [0, "MIC-DELAYED is missing in vMix", true]);
+    assert.ok(!(await a.raw()).some((c) => c.fn === "SetFrameDelay" && c.value !== "0"));
   });
 
   test("the jumuah switch does not start Taraweeh", async (t) => {

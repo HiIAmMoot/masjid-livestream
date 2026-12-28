@@ -5,7 +5,7 @@
  * the same server (or ?api=<url>), asked every 5 s: kind of livestream, topic, speaker, date, time.
  * When the looks change, the page takes them over without reloading.
  * ?demo shows a sample instead. URL params override the state, for previews and tests:
- *   ?kind=lecture&titleNl=..&titleAr=..&speakerNl=..&speakerAr=..&showTitle=0&date=2026-12-25&time=13:30&night=12
+ *   ?kind=lecture&titleNl=..&titleAr=..&speakerNl=..&speakerAr=..&showTitle=0&date=2026-12-25&time=13:30&night=12&readingNl=..&readingAr=..
  *   &flyer=<name from /api/flyer, or sample>
  *   &now=2026-12-25T12:38:20 (pretend clock)   &static (title bar without animation)
  *   &thumbBase=<image url> (own photo, text on top)   &thumbCustom=<image url> (own finished thumbnail)
@@ -25,7 +25,7 @@
   function withParams(s) {
     const o = structuredClone(s);
     o.kind = params.get("kind") || o.kind || "jumuah";
-    for (const k of ["titleNl", "titleAr", "speakerNl", "speakerAr", "date", "time", "flyer"]) if (params.has(k)) o[k] = params.get(k);
+    for (const k of ["titleNl", "titleAr", "speakerNl", "speakerAr", "date", "time", "flyer", "readingNl", "readingAr"]) if (params.has(k)) o[k] = params.get(k);
     if (params.has("night")) o.night = Number(params.get("night")) || null;
     if (params.has("showTitle")) o.showTitle = params.get("showTitle") !== "0";
     o.links = o.links || MASJID.links;

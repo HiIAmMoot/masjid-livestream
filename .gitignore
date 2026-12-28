@@ -11,6 +11,7 @@
 /.flyers/
 /.fundraiser.json*
 /.cache/
+/quran/.models/
 /agent/.state.json*
 /agent/logs/
 

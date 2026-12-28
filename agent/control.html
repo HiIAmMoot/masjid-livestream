@@ -52,6 +52,8 @@
   <header><h1 id="kind">Control</h1><span class="clock" id="clock">–</span><span class="muted" id="jumuah">Jumuah –</span></header>
   <div id="banners"></div>
 
+  <section class="card row" id="switchCard" hidden><b>On now</b><span class="row" id="switch"></span></section>
+
   <section class="card row">
     <label class="sw" id="autoSw"><input type="checkbox" id="auto"> Automatic</label>
     <label class="sw" id="skipSw"><input type="checkbox" id="skipStream"> Skip livestream</label>
@@ -61,6 +63,7 @@
     <span class="pill" id="mic">Mic</span>
     <span class="pill" id="program">Picture</span>
     <span class="pill" id="listener">Listener</span>
+    <span class="pill" id="delay" hidden></span>
   </section>
 
   <section class="card" id="stepsCard"><div class="next" id="next"></div><table id="steps"></table></section>
@@ -71,6 +74,7 @@
     <button data-a="picture">Picture</button>
     <button data-a="title" id="bTitle">Title bar</button>
     <button data-a="fundraiser" id="bFund">Donations</button>
+    <button data-a="verses" id="bVerses">Verses</button>
     <button data-a="outro">Outro</button>
     <button data-a="mic" id="bMic">Mic</button>
     <button data-a="stream" id="bStream">Stream</button>
@@ -112,6 +116,10 @@
     if (e.target.checked && !confirm(t("Do nothing automatically today?"))) { e.target.checked = false; return; }
     act("skipStream", { on: e.target.checked });
   });
+  $("switch").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-kind]");
+    if (b && b.dataset.kind !== s.kind && confirm(t(`Go to ${b.dataset.name}?`))) act("switch", { kind: b.dataset.kind });
+  });
   $("steps").addEventListener("click", (e) => {
     const b = e.target.closest("button[data-step]");
     if (b) act(b.dataset.do, { step: b.dataset.step });
@@ -131,6 +139,7 @@
     if (j.practice) b.push(["practice", `Practice mode: nothing is sent to ${v.name}`]);
     if (!v.ok) b.push(["err", v.error]);
     else if (v.missing.length) b.push(["warn", `Missing in ${v.name}: ${v.missing.join(", ")}`]);
+    if (v.ok && j.delay && j.delay.error) b.push(["warn", "Stream delay not set: " + j.delay.error]);
     if (!j.jumuah.time) b.push(["err", "No jumuah time"]);
     else if (j.jumuah.error) b.push(["warn", "Jumuah time not refreshed, last known: " + j.jumuah.time]);
     if (j.today && !j.automatic && !j.skipStream) b.push(["warn", "Automatic is off"]);
@@ -142,8 +151,16 @@
     pill($("program"), v.program || "–", "");
     const d = j.detection, NAMES = { adhan: "Adhan", khutbah1: "Khutbah 1", pause: "Pause", khutbah2: "Khutbah 2", iqama: "Iqama", prayer: "Prayer", end: "End of prayer" };
     const current = d.phases.length ? NAMES[d.phases[d.phases.length - 1].phase] : null;
-    $("listener").hidden = j.kind !== "jumuah";
-    pill($("listener"), d.listening ? "Hears: " + (current || "waiting for adhan") : "Not listening", d.listening ? "on" : "");
+    const q = j.verse, p = q && q.place;
+    $("listener").hidden = j.kind !== "jumuah" && !q;
+    if (q) pill($("listener"), q.listening ? "Follows: " + (p ? `${p.name[0]} ${p.ayah}` : "waiting for recitation") : "Not listening", q.listening ? "on" : "");
+    else pill($("listener"), d.listening ? "Hears: " + (current || "waiting for adhan") : "Not listening", d.listening ? "on" : "");
+    $("delay").hidden = !(j.delay && j.delay.seconds);
+    if (j.delay) pill($("delay"), `${j.delay.seconds} s behind`, "");
+    // two on one evening: which one is on now
+    $("switchCard").hidden = j.prepared.length < 2;
+    const list = j.prepared.map((x) => `<button class="${x.kind === j.kind ? "active" : "small"}" data-kind="${x.kind}" data-name="${esc(x.name)}">${esc(t(x.name))} ${x.time}</button>`).join("");
+    if ($("switch").dataset.list !== list) { $("switch").dataset.list = list; $("switch").innerHTML = list; }
     $("phasesCard").hidden = !d.phases.length;
     $("phases").replaceChildren(...d.phases.map((f) => {
       const tr = document.createElement("tr");
@@ -152,6 +169,8 @@
     }));
     $("bTitle").classList.toggle("active", !!v.title);
     $("bFund").classList.toggle("active", !!v.fundraiser);
+    $("bVerses").classList.toggle("active", !!v.verses);
+    $("bVerses").hidden = j.kind !== "taraweeh" && !v.verses;
     $("bFund").hidden = j.kind !== "fundraiser" && !v.fundraiser;
     $("bMic").textContent = t(v.mic ? "Mic off" : "Mic on");
     $("bStream").textContent = t(v.streaming ? "Stream off" : "Stream on");
